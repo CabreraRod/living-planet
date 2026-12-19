@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Living planet</title>
+<meta name="claude:search" content="A living planet simulator in the browser. Plates drift, ocean currents and climate shift, and life evolves from plankton into plants, animals and sea creatures. Peoples with their own languages, faiths and rulers rise, fight and collapse, leaving ruins later civilisations dig up, then reach space, colonise worlds and meet aliens. Play god, follow a species, record time-lapses, read the auto-written chronicle, or fly down to a 3D valley.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="band"><div class="in">
+  <h1>Living planet</h1>
+  <p class="sub">A world simulated from the ground up: plates drift, mountains rise and erode, and winds carry rain inland. Nothing on this map is painted. World: <span class="wname" id="wname">…</span></p>
+</div></header>
+
+<main class="band" style="padding-top:12px"><div class="in app">
+  <section>
+    <div class="top">
+      <div class="clock"><b id="time">0</b><span id="unit">million years</span></div>
+      <div class="chips" role="group" aria-label="Map layer">
+        <button class="chip" data-l="terrain">Terrain</button>
+        <button class="chip" data-l="elevation">Elevation</button>
+        <button class="chip" data-l="plates">Plates</button>
+        <button class="chip" data-l="temperature">Temperature</button>
+        <button class="chip" data-l="rainfall">Rainfall</button>
+        <button class="chip" data-l="life">Life</button>
+        <button class="chip" data-l="people" id="chipPeople" hidden>People</button>
+      </div>
+    </div>
+    <div class="wrap" id="wrap"><canvas id="globe" aria-label="Simulated planet. Drag to rotate."></canvas><div id="cap" aria-live="polite"></div></div>
+    <div id="vwrap" hidden><canvas id="valley" aria-label="3D view of a valley, generated from the simulation. Drag to turn, scroll to move closer."></canvas></div>
+    <div class="under">
+      <div class="btns" id="zbar">
+        <button class="b" id="zout" aria-label="Zoom out">−</button>
+        <button class="b" id="zin" aria-label="Zoom in">+</button>
+        <button class="b pri" id="visit">Fly down to this place</button>
+      </div>
+      <div id="followbar" hidden><span>Following <b id="followname"></b></span> <button class="b" id="followstop">Stop following</button></div>
+      <div id="toolbar">
+        <div class="chips" role="group" aria-label="Edit the world">
+          <button class="chip" data-tool="look">Look around</button>
+          <button class="chip" data-tool="move">Move a continent</button>
+          <button class="chip" data-tool="raise">Raise land</button>
+          <button class="chip" data-tool="sink">Sink land</button>
+          <button class="chip" data-tool="rock">Asteroid</button>
+          <button class="chip" data-tool="volcano">Supervolcano</button>
+          <button class="chip" data-tool="introduce">Release a species</button>
+          <button class="b" id="iceAge">Ice age</button>
+          <button class="b" id="hothouse">Hothouse</button>
+          <button class="b" id="undo" disabled>Undo edit</button>
+        </div>
+        <p class="hint" id="toolhint" style="margin-top:6px"></p>
+      </div>
+      <div id="vpanel" hidden>
+        <div class="btns"><button class="b pri" id="vback">Back to orbit</button><button class="b" id="vzin" aria-label="Move closer">+</button><button class="b" id="vzout" aria-label="Move away">−</button></div>
+        <h3 id="vtitle" style="margin-top:12px"></h3>
+        <p id="vinfo"></p>
+        <p class="hint" style="margin-top:6px">Each square of the simulation is 156 km wide. The hills, valleys and rivers inside it are filled in by noise and simulated rain erosion, following the simulated height, climate, life and people. Heights are exaggerated three times.</p>
+      </div>
+      <div id="insp"><span class="dim">Hover or tap the planet to read any place. Drag to turn it.</span></div>
+      <div id="scale"></div>
+    </div>
+  </section>
+
+  <aside class="side">
+    <div class="stats" id="civstats" hidden>
+      <div><b id="cPop">–</b><span>People</span></div>
+      <div><b id="cN">–</b><span>Peoples and languages</span></div>
+      <div><b id="cCity">–</b><span>Cities over 50,000</span></div>
+      <div><b id="cTech">–</b><span>Most advanced know-how</span></div>
+      <div><b id="cWarm">–</b><span>Warming from industry</span></div>
+      <div><b id="cExt">–</b><span>Species lost since people</span></div>
+    </div>
+    <div class="stats">
+      <div><b id="sLand">–</b><span>Land</span></div>
+      <div><b id="sIce">–</b><span>Ice cover</span></div>
+      <div><b id="sTemp">–</b><span>Mean temperature</span></div>
+      <div><b id="sPeak">–</b><span>Highest peak</span></div>
+      <div><b id="sPlates">–</b><span>Plates</span></div>
+      <div><b id="sConts">–</b><span>Continents</span></div>
+      <div><b id="sPl">–</b><span>Plant species</span></div>
+      <div><b id="sGr">–</b><span>Grazer species</span></div>
+      <div><b id="sPr">–</b><span>Predator species</span></div>
+      <div><b id="sSea">–</b><span>Sea species</span></div>
+      <div><b id="sAll">–</b><span>Species alive</span></div>
+      <div><b id="sExt">–</b><span>Species extinct</span></div>
+    </div>
+    <div class="btns">
+      <button class="b pri" id="play">Pause</button>
+      <button class="b" id="view">Flat map</button>
+      <button class="b" id="new">New planet</button>
+      <button class="b" id="civbtn">Bring forth people</button>
+      <button class="b" id="agebtn" hidden>Let the ages pass</button>
+    </div>
+    <p id="civhint" class="hint"></p>
+    <form id="seedForm" class="seedrow"><label for="seedIn">Seed</label><input id="seedIn" inputmode="numeric" pattern="[0-9]*" autocomplete="off"><button class="b" type="submit">Grow this seed</button></form>
+    <div id="narr">
+      <div class="row"><span>Storyteller</span><output id="mood"></output></div>
+      <div class="chips" role="group" aria-label="Storyteller: how the world surprises you">
+        <button class="chip" data-story="calm">Calm</button><button class="chip" data-story="balanced">Balanced</button><button class="chip" data-story="wild">Wild</button><button class="chip" data-story="off">Off</button>
+      </div>
+      <div class="meter" aria-hidden="true"><div id="tension"></div></div>
+      <p class="hint" style="margin-top:6px">Sends crises when the world grows quiet, lets it breathe after disasters, and offers breakthroughs and land bridges. Ask any event in the log why it happened.</p>
+    </div>
+    <div class="ctl">
+      <label for="sun"><span class="row"><span>Sun strength</span><output id="oSun"></output></span><input type="range" id="sun" min="-14" max="8" step="0.5"></label>
+      <label for="sea"><span class="row"><span>Sea level</span><output id="oSea"></output></span><input type="range" id="sea" min="-1500" max="1500" step="50"></label>
+      <label for="tect"><span class="row"><span>Plate speed</span><output id="oTect"></output></span><input type="range" id="tect" min="0" max="3" step="0.1"></label>
+      <label for="rate"><span class="row"><span>Simulation speed</span><output id="oRate"></output></span><input type="range" id="rate" min="1" max="60" step="1"></label>
+      <label class="chk" for="spin"><input type="checkbox" id="spin"> <span>Spin the globe</span></label>
+      <label for="evo"><span class="row"><span>Pace of evolution</span><output id="oEvo"></output></span><input type="range" id="evo" min="0.25" max="4" step="0.25"></label>
+      <label class="chk" for="clouds"><input type="checkbox" id="clouds"> <span>Clouds on the terrain map</span></label>
+    </div>
+    <div>
+      <h4>What happened</h4>
+      <ol id="events"></ol>
+    </div>
+  </aside>
+</div></main>
+
+<section class="band" style="padding-top:0"><div class="in tlw">
+  <div class="row" style="margin-bottom:6px"><span>Land, ice and species through time</span><span>Click the timeline to rewind. The future will play out differently.</span></div>
+  <canvas id="tl" aria-label="Timeline of land, ice and species. Click to rewind."></canvas>
+</div></section>
+
+<section class="band" style="padding-top:0" id="spaceband" hidden><div class="in tlw">
+  <div class="row" style="margin-bottom:6px"><span id="spacetitle">The space age: the solar system and the stars nearby</span><span>Click a planet or a star</span></div>
+  <canvas id="spaceCv" aria-label="The solar system and nearby stars. Click a planet or star to read about it."></canvas>
+  <p id="spaceinfo" style="margin-top:8px"></p>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="in tlw">
+  <div class="row" style="margin-bottom:6px"><span>Time-lapse</span><span>Pick a place on the planet, choose an area, then record while time runs</span></div>
+  <div class="lapse">
+    <canvas id="lapseCv" width="160" height="160" aria-label="Time-lapse of the recorded place"></canvas>
+    <div class="lapsectl">
+      <div class="chips" role="group" aria-label="Area to record"><button class="chip" data-a="0.06">Valley</button><button class="chip" data-a="0.2" aria-pressed="true">Region</button><button class="chip" data-a="0.6">Continent</button></div>
+      <div class="btns"><button class="b pri" id="lapseRec">Record this place</button><button class="b" id="lapsePlay" disabled>Play</button></div>
+      <input type="range" id="lapsePos" min="0" max="0" value="0" aria-label="Time-lapse frame">
+      <p id="lapseLbl" class="hint">Uses the place you last tapped, or the centre of the globe. It records whatever map layer is showing.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="in tlw">
+  <div class="row" style="margin-bottom:6px;align-items:center"><div class="chips" role="group" aria-label="Which tree"><button class="chip" data-t="species">Tree of life</button><button class="chip" data-t="lang" id="tabLang" disabled>Tree of languages</button></div><span>Click a branch to follow it on the planet</span></div>
+  <canvas id="tree" aria-label="Tree of life: every species, when it appeared and when it died out. Click a branch to select it."></canvas>
+  <div id="spinfo"><p class="dim">Coloured branches are alive; grey ones went extinct. Related species share similar colours.</p></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="in two">
+  <div class="tlw"><div class="row" style="align-items:center;margin-bottom:6px"><h3 style="margin:0">Chronicle of <span id="cname"></span></h3><button class="b" id="copyChron">Copy</button></div><div id="chron"></div></div>
+  <div class="tlw"><h3>Challenges</h3><ul id="chal"></ul><p class="hint" style="margin-top:10px">Optional goals. Play god, or simply watch and see which ones the planet reaches on its own.</p></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="in tlw">
+  <div class="row" style="margin-bottom:8px"><span>Laboratory</span><span>Grow several planets in the background with the current storyteller, and compare how their histories turn out</span></div>
+  <div class="btns" style="align-items:center">
+    <div class="chips" role="group" aria-label="How many worlds"><button class="chip" data-ln="3">3 worlds</button><button class="chip" data-ln="5" aria-pressed="true">5 worlds</button><button class="chip" data-ln="8">8 worlds</button></div>
+    <label class="chk" for="labCiv"><input type="checkbox" id="labCiv"> <span>Include the age of people</span></label>
+    <button class="b pri" id="labGo">Run the experiment</button>
+  </div>
+  <p id="labMsg" class="hint" style="margin-top:10px">Each world is grown from its own seed for 600 million years. Your current world is set aside and comes back when the experiment ends.</p>
+  <div class="scroll"><table id="labT" class="stack"></table></div>
+</div></section>
+
+<section class="band"><div class="in">
+  <h2>How this world works</h2>
+  <div class="how">
+    <div><h3>Plates move</h3><p>The crust is split into rigid plates. Each one turns about its own pole at 2 to 9 cm a year. Where plates pull apart, new sea floor forms at a ridge, then cools and sinks as it ages.</p></div>
+    <div><h3>Collisions build mountains</h3><p>Where plates meet, the lighter continental side wins and ocean crust dives under it. Volcanic arcs rise, and colliding continents fold up into high ranges. Fixed hotspots punch chains of islands through the plates that pass over them.</p></div>
+    <div><h3>Erosion wears them down</h3><p>High ground erodes and spreads every step, so a range keeps growing only while plates keep pushing. From time to time a large plate rifts in two and a new ocean opens.</p></div>
+    <div><h3>Climate follows</h3><p>It gets colder toward the poles and higher up. Ice reflects sunlight and cools the planet further, so a weaker sun can tip it into an ice age. Winds in three belts carry ocean moisture inland, drop it on windward slopes and leave rain shadows behind.</p></div>
+    <div><h3>Life zones emerge</h3><p>Biomes come only from the simulated temperature and rainfall, as on a Whittaker chart. Rainforest, savanna, desert, steppe, taiga and tundra all appear where the climate puts them.</p></div>
+    <div><h3>Life evolves</h3><p>Life starts as one species of plankton in a warm, shallow sea. Plants later grow ashore from coastal plankton, and land grazers descend from sea animals that crawl onto land. Each species carries a genome: its favourite temperature and rainfall, how tolerant it is, and how far it spreads. Wide-ranging generalists pay for it, and better-suited species push out their neighbours.</p></div>
+    <div><h3>Oceans teem</h3><p>Plankton bloom where the sea is shallow or cold and rich in nutrients, and stay sparse in the open tropical ocean. Sea animals graze them, and sea predators hunt the sea animals by body size. When drifting continents split an ocean into separate basins, its species evolve apart.</p></div>
+    <div><h3>Food webs form</h3><p>Grazers appear once plants cover enough land, and predators follow them. A grazer can only digest plants whose defences match its gut, so plants evolve new toxins and grazers evolve to keep up. Predators hunt grazers of one body size, so prey evolve to be bigger or smaller, while bigger bodies cost more food. Herds and hunters rise and crash in cycles.</p></div>
+    <div><h3>New species branch off</h3><p>A mutant can found a new species. So can a population cut off when drifting plates or rival species split its range, or a few castaways rafting to another shore. Species that can't keep up with a changing climate, rising seas or colliding continents go extinct.</p></div>
+  </div>
+  <h2 style="margin-top:34px">The age of people</h2>
+  <div class="how">
+    <div><h3>People appear</h3><p>Once animals live on land, the most widespread land animal can grow clever. From then on the clock runs in years: each step is 25 years, plates and evolution pause, and ecosystems keep reacting.</p></div>
+    <div><h3>Peoples and tongues</h3><p>Each people has its own made-up language, and its city names are built from that language's sounds. Groups cut off by the sea, or on the edges of large peoples, break away and their speech drifts, which grows a tree of languages.</p></div>
+    <div><h3>Know-how spreads</h3><p>Larger, better-connected peoples invent faster: farming, boats, bronze and writing, iron, empires, ocean-going ships, printing, steam, electricity and spaceflight. Neighbours and trading partners pass on what they know.</p></div>
+    <div><h3>The planet pays</h3><p>Hunting thins herds, fields replace wild plants, and some species are driven extinct. Industry warms the climate, which can melt ice and shift where everything can live.</p></div>
+  </div>
+  <h2 style="margin-top:34px">Rewriting history</h2>
+  <div class="how">
+    <div><h3>Edit the world</h3><p>Drag a continent and its whole plate slides, crumpling mountains where it hits its neighbours, then keeps drifting the way you pushed it. Brushes raise new land or drown it under the sea.</p></div>
+    <div><h3>Strike it</h3><p>An asteroid digs a crater, wipes out life and people nearby, and fills the sky with dust: populations crash everywhere and an impact winter follows. Whether that becomes a mass extinction is up to the simulation.</p></div>
+    <div><h3>Currents shape the coasts</h3><p>Winds drive the oceans along their belts. Where a coast blocks the way, tropical water turns toward the poles and warms the shore, while mid-latitude water turns toward the equator and chills it, drying the land into coastal deserts. Move a continent and the currents, and the climate, follow. The Temperature map shows them as arrows.</p></div>
+    <div><h3>Out to the stars</h3><p>Once a people reaches orbit, its space programme grows with its numbers: the moon, probes to every planet, life on other worlds, colonies, probes to other stars, a reply from another civilisation, and ships that take generations to arrive. Colonies can outlive the planet's own age of people.</p></div>
+    <div><h3>Follow and watch</h3><p>Follow any species or people and the camera keeps them in view as they spread or wander. Record a valley, a region or a whole continent and play its history back as a time-lapse.</p></div>
+    <div><h3>A storyteller and a memory of causes</h3><p>A storyteller watches how tense the world is. After long calm it sends a crisis, after a disaster it lets the world breathe, and it also gives: breakthroughs that let a lineage spread almost anywhere, land bridges, golden ages, conquerors. Every event remembers what led to it, so you can ask the log why, and the chronicle explains itself.</p></div>
+    <div><h3>A world with a will of its own</h3><p>Left alone, the planet throws up asteroids, supervolcanoes, climate swings and plagues. Peoples remember what happened to them: a city lost to a falling star can become a god. They found faiths, change rulers, ally, go to war, collapse and leave ruins. Let the ages pass and those ruins drift with the continents until another clever species digs them up, along with the fossils of creatures long gone.</p></div>
+    <div><h3>Replay</h3><p>Every edit is written into history and marked in pale blue on the timeline. Undo it, or rewind to any earlier moment, change something, and watch a different future unfold.</p></div>
+  </div>
+  <p class="note">One step is 1 million years. The grid is 256 × 128 cells, about 156 km across each at the equator. The physics is simplified on purpose so the whole planet runs live in your browser. Coastlines, relief and clouds finer than a cell are drawn from noise: clouds gather where the simulation makes rain and drift with its wind belts, and on the terrain map the night side shows the lights of towns.</p>
+  <h3 style="margin-top:30px">Layers still to come</h3>
+  <div class="steps">
+    <span class="step done">Planet: plates and climate</span>
+    <span class="step done">Ecology: species evolve and spread</span>
+    <span class="step done">Civilization: settlements, trade and languages</span>
+    <span class="step done">Zoom from orbit to a valley</span>
+    <span class="step now">Edit history: move a continent, then replay</span>
+  </div>
+</div></section>
+
+<script src="js/core.js"></script>
+<script src="js/geo.js"></script>
+<script src="js/climate.js"></script>
+<script src="js/life.js"></script>
+<script src="js/people.js"></script>
+<script src="js/colour.js"></script>
+<script src="js/history.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/render.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/input.js"></script>
+<script src="js/valley.js"></script>
+<script src="js/edit.js"></script>
+<script src="js/living.js"></script>
+<script src="js/story.js"></script>
+<script src="js/currents.js"></script>
+<script src="js/watch.js"></script>
+<script src="js/space.js"></script>
+<script src="js/lab.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
