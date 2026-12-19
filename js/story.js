@@ -143,7 +143,7 @@ function breakthrough(){
   census();
   const c=[];for(let id=1;id<sp.length;id++){const s=sp[id];if(s.died===null&&SCNT[id]>=40&&SCNT[id]<=1500)c.push(id)}
   if(!c.length)return false;
-  const par=c[(R()*c.length)|0],s=sp[par],g=mutate(s.g,0.4,R);
+  const par=c[(R()*c.length)|0],s=sp[par],g=vary(s.g,0.4,R);
   g.tt=Math.min(16,g.tt*1.5);g.d=Math.min(0.7,g.d+0.08);if(g.pt!==undefined)g.pt=Math.min(0.7,g.pt*1.4);
   const id=newSpecies(par,g,true,undefined,R);if(!id)return false;
   const [O,P]=grids()[s.kind],L=OCCLK[s.kind],n=nOccK[s.kind];

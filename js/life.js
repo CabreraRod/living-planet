@@ -43,7 +43,7 @@ function newSpecies(par,g,newGenus,kind,r=rngE){
   setG(id);return id;
 }
 // a new species varies its parent's traits a little
-function mutate(g,k,r=rngE){
+function vary(g,k,r=rngE){
   const m={t:g.t+(r()-0.5)*7*k,tt:clamp(g.tt*(1+(r()-0.5)*0.45*k),3,16),d:clamp(g.d+(r()-0.5)*0.16*k,0.04,0.7)};
   if(g.p!==undefined){m.p=clamp(g.p+(r()-0.5)*0.35*k,1.8,3.7);m.pt=clamp(g.pt*(1+(r()-0.5)*0.45*k),0.12,0.7)}
   if(g.c!==undefined)m.c=clamp(g.c+(r()-0.5)*0.5*k,0,1);
@@ -99,13 +99,13 @@ function spawnPlants(){
     }
   }
 }
-// the first animals evolve in the sea
+// the first animals appear in the sea
 function spawnSea(){
   const i=pickCell(3);if(i<0)return;
   const pl=mOcc[i],id=newSpecies(0,{t:T[i],tt:8,c:GC[pl],z:0.4,d:0.5},true,4);if(!id)return;
   settle(4,i,id,0.3);
   const n=(flags.swn||0)+1;flags.swn=n;flags.sw=time;
-  ev(n===1?`The first animals appear in the sea: ${nm(id)}, grazing on ${nm(pl)}`:`Sea animals evolve again: ${nm(id)}`);
+  ev(n===1?`The first animals appear in the sea: ${nm(id)}, grazing on ${nm(pl)}`:`New sea animals appear: ${nm(id)}`);
   census();
 }
 // sea predators branch off the sea animals they hunt
@@ -115,7 +115,7 @@ function spawnSeaHunter(){
   const id=newSpecies(prey,{t:T[i],tt:8,z:GZ[prey],d:0.5},true,5);if(!id)return;
   settle(5,i,id,0.3);
   const n=(flags.sprn||0)+1;flags.sprn=n;flags.spr=time;
-  ev(n===1?`The first sea predators appear: ${nm(id)}, hunting ${nm(prey)}`:`Sea predators evolve again: ${nm(id)}`);
+  ev(n===1?`The first sea predators appear: ${nm(id)}, hunting ${nm(prey)}`:`New sea predators appear: ${nm(id)}`);
   census();
 }
 // land animals: grazers crawl ashore from the sea; predators branch off grazers
@@ -128,8 +128,8 @@ function spawnAnimal(kind){
   const id=newSpecies(par,g,true,kind);if(!id)return;
   settle(kind,i,id,0.3);
   const key=kind===1?'g':'c',n2=(flags[key+'n']||0)+1;flags[key+'n']=n2;flags[key]=time;
-  if(kind===1)ev(n2>1?`Grazers evolve again: ${nm(id)}`:par?`Animals crawl ashore: ${nm(id)}, descended from sea animal ${nm(par)}, grazes on ${nm(food)}`:`The first land animals appear: ${nm(id)}, a grazer feeding on ${nm(food)}`);
-  else ev(n2===1?`The first predators appear: ${nm(id)}, hunting ${nm(food)}`:`Predators evolve again: ${nm(id)}`);
+  if(kind===1)ev(n2>1?`New grazers appear: ${nm(id)}`:par?`Animals crawl ashore: ${nm(id)}, descended from sea animal ${nm(par)}, grazes on ${nm(food)}`:`The first land animals appear: ${nm(id)}, a grazer feeding on ${nm(food)}`);
+  else ev(n2===1?`The first predators appear: ${nm(id)}, hunting ${nm(food)}`:`New predators appear: ${nm(id)}`);
   census();
 }
 // how well species s would do if it moved into cell j
@@ -155,13 +155,13 @@ function spread(kind){
     }
   }
 }
-// a mutant founds a new species, partly adapted to where it arose: its climate, its food
-function mutants(kind,rate){
+// now and then a new variant appears, with traits nudged toward where it arose: its climate, its food
+function variants(kind,rate){
   const [O,P]=grids()[kind],Lk=OCCLK[kind],n=nOccK[kind];let tries=n*rate*(set.evo||1);
   while(tries>0&&n&&aliveK[kind]<CAPK[kind]){
     if(tries<1&&rngE()>tries)break;tries--;
     const i=Lk[(rngE()*n)|0],s=O[i];if(!s)continue;
-    const g=mutate(sp[s].g,1);g.t+=0.35*(T[i]-g.t);
+    const g=vary(sp[s].g,1);g.t+=0.35*(T[i]-g.t);
     if(kind===0)g.p+=0.35*(LGP[i]-g.p);
     else if(kind===1&&occ[i])g.c+=0.35*(GC[occ[i]]-g.c);
     else if(kind===2&&gOcc[i])g.z+=0.35*(GZ[gOcc[i]]-g.z);
@@ -210,9 +210,9 @@ function ecology(){
     hunter(pOcc,pPop,i,!land,sOcc,sPop);
   }
   for(let k=0;k<6;k++)spread(k);
-  if(!civ){mutants(0,0.0003);mutants(1,0.00015);mutants(2,0.0002);mutants(3,0.000025);mutants(4,0.00003);mutants(5,0.00004);if(rngE()<0.3)raft()}
+  if(!civ){variants(0,0.0003);variants(1,0.00015);variants(2,0.0002);variants(3,0.000025);variants(4,0.00003);variants(5,0.00004);if(rngE()<0.3)raft()}
   census();
-  if(civ)return; // in the age of people, evolution is too slow to matter
+  if(civ)return; // in the age of people, new variants are too slow to matter
   if(!flags.sw&&nOccK[3]>1500&&time>=25)spawnSea();
   else if(flags.sw&&!flags.spr&&nOccK[4]>800&&time-flags.sw>=30)spawnSeaHunter();
   if(!flags.pl&&nOccK[3]>1200&&time>=15)spawnPlants();
@@ -226,7 +226,7 @@ function raft(){
   if(!landed||occ[j]===s)return;
   const fj=fit(s,j),fo=occ[j]?fit(occ[j],j)*pop[j]:0;
   if(fj>0.15&&fj>fo){
-    const c=newSpecies(s,mutate(sp[s].g,0.6),rngE()<0.3);if(!c)return;
+    const c=newSpecies(s,vary(sp[s].g,0.6),rngE()<0.3);if(!c)return;
     occ[j]=c;pop[j]=0.3;
     if(!flags.raft){flags.raft=1;ev(`${nm(c)} rafts across the sea and settles new land`)}
   }
@@ -263,7 +263,7 @@ function vicariance(kind){
   const to=new Int32Array(lab+1);let made=0;
   for(let c=1;c<=lab;c++){
     if(csz[c]<15||big.get(cs[c])===c||aliveK[kind]+made>=CAPK[kind])continue;
-    const id=newSpecies(cs[c],mutate(sp[cs[c]].g,0.5),rngE()<0.12);if(id){to[c]=id;made++}
+    const id=newSpecies(cs[c],vary(sp[cs[c]].g,0.5),rngE()<0.12);if(id){to[c]=id;made++}
   }
   if(made){for(let i=0;i<N;i++){const t=to[CLAB[i]];if(t)O[i]=t}census()}
 }

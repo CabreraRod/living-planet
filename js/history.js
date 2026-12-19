@@ -31,7 +31,7 @@ function analyze(silent){
   }
   if(alive===0&&sp.length>1&&!silent&&time<400){say('Every living thing dies out');seedLife(true)}
   else if(alive===0&&sp.length>1&&!f.dead){f.dead=1;say('The last species dies out. The planet is lifeless')}
-  // food-web milestones: herds and hunters crash, kingdoms die out and may evolve again
+  // food-web milestones: herds and hunters crash, kingdoms die out and may appear again
   const old=spark.length>=3?spark[spark.length-2]:null;
   if(old){
     if(old.gc>300&&nOccK[1]<0.45*old.gc&&time-(f.gcr??-99)>50){f.gcr=time;say('Grazer herds crash across the planet')}

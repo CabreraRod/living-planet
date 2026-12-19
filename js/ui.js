@@ -16,7 +16,7 @@ function ui(){
   cb.hidden=!!civ&&!civ.pre;
   cb.textContent=civ?'Back to deep time':'Bring forth people';
   cb.disabled=!civ&&!canStartCiv();$('agebtn').hidden=!civ;
-  $('civhint').textContent=civ?'Go back to before people appeared, or let the ages pass: people fade away, their ruins drift with the continents, and evolution carries on.':canStartCiv()?'The most widespread land animal grows clever and the age of people begins. It also begins on its own at 1 billion years.':'People can appear once animals live on land.';
+  $('civhint').textContent=civ?'Go back to before people appeared, or let the ages pass: people fade away, their ruins drift with the continents, and new variants appear again.':canStartCiv()?'The most widespread land animal grows clever and the age of people begins. It also begins on its own at 1 billion years.':'People can appear once animals live on land.';
   $('wname').textContent=`${wname}, seed ${seed}`;if(document.activeElement!==$('seedIn'))$('seedIn').value=seed;
   $('sLand').textContent=Math.round(st.land*100)+'%';
   $('sIce').textContent=Math.round(st.ice*100)+'%';

@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Living planet</title>
-<meta name="claude:search" content="A living planet simulator in the browser. Plates drift, ocean currents and climate shift, and life evolves from plankton into plants, animals and sea creatures. Peoples with their own languages, faiths and rulers rise, fight and collapse, leaving ruins later civilisations dig up, then reach space, colonise worlds and meet aliens. Play god, follow a species, record time-lapses, read the auto-written chronicle, or fly down to a 3D valley.">
+<meta name="claude:search" content="A living planet simulator in the browser. Plates drift, ocean currents and climate shift, and a rule-based layer of life spreads from plankton to plants, animals and sea creatures. Peoples with their own languages, faiths and rulers rise, fight and collapse, leaving ruins later civilisations dig up, then reach space, colonise worlds and meet aliens. Play god, follow a species, record time-lapses, read the auto-written chronicle, or fly down to a 3D valley.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20">
+<link rel="stylesheet" href="css/style.css?v=21">
 </head>
 <body>
 <header class="band"><div class="in">
@@ -111,7 +111,7 @@
       <label for="tect"><span class="row"><span>Plate speed</span><output id="oTect"></output></span><input type="range" id="tect" min="0" max="3" step="0.1"></label>
       <label for="rate"><span class="row"><span>Simulation speed</span><output id="oRate"></output></span><input type="range" id="rate" min="1" max="60" step="1"></label>
       <label class="chk" for="spin"><input type="checkbox" id="spin"> <span>Spin the globe</span></label>
-      <label for="evo"><span class="row"><span>Pace of evolution</span><output id="oEvo"></output></span><input type="range" id="evo" min="0.25" max="4" step="0.25"></label>
+      <label for="evo"><span class="row"><span>Pace of new variants</span><output id="oEvo"></output></span><input type="range" id="evo" min="0.25" max="4" step="0.25"></label>
       <label class="chk" for="clouds"><input type="checkbox" id="clouds"> <span>Clouds on the terrain map</span></label>
     </div>
     <div>
@@ -177,14 +177,14 @@
     <div><h3>Erosion wears them down</h3><p>High ground erodes and spreads every step, so a range keeps growing only while plates keep pushing. From time to time a large plate rifts in two and a new ocean opens.</p></div>
     <div><h3>Climate follows</h3><p>It gets colder toward the poles and higher up. Ice reflects sunlight and cools the planet further, so a weaker sun can tip it into an ice age. Winds in three belts carry ocean moisture inland, drop it on windward slopes and leave rain shadows behind.</p></div>
     <div><h3>Life zones emerge</h3><p>Biomes come only from the simulated temperature and rainfall, as on a Whittaker chart. Rainforest, savanna, desert, steppe, taiga and tundra all appear where the climate puts them.</p></div>
-    <div><h3>Life evolves</h3><p>Life starts as one species of plankton in a warm, shallow sea. Plants later grow ashore from coastal plankton, and land grazers descend from sea animals that crawl onto land. Each species is a simple game piece with a few traits: its favourite temperature and rainfall, how tolerant it is, and how far it spreads. Wide-ranging generalists pay for it, and better-suited species push out their neighbours.</p></div>
-    <div><h3>Oceans teem</h3><p>Plankton bloom where the sea is shallow or cold and rich in nutrients, and stay sparse in the open tropical ocean. Sea animals graze them, and sea predators hunt the sea animals by body size. When drifting continents split an ocean into separate basins, its species evolve apart.</p></div>
-    <div><h3>Food webs form</h3><p>Grazers appear once plants cover enough land, and predators follow them. A grazer can only digest plants whose defences match its gut, so plants evolve new toxins and grazers evolve to keep up. Predators hunt grazers of one body size, so prey evolve to be bigger or smaller, while bigger bodies cost more food. Herds and hunters rise and crash in cycles.</p></div>
-    <div><h3>New species branch off</h3><p>A mutant can found a new species. So can a population cut off when drifting plates or rival species split its range, or a few castaways rafting to another shore. Species that can't keep up with a changing climate, rising seas or colliding continents go extinct.</p></div>
+    <div><h3>Life follows simple rules</h3><p>Life starts as one species of plankton in a warm, shallow sea. Plants later grow ashore from coastal plankton, and land grazers descend from sea animals that crawl onto land. Each species is a simple game piece with a few traits: its favourite temperature and rainfall, how tolerant it is, and how far it spreads. Wide-ranging generalists pay for it, and better-suited species push out their neighbours. These are game rules, not biology.</p></div>
+    <div><h3>Oceans teem</h3><p>Plankton bloom where the sea is shallow or cold and rich in nutrients, and stay sparse in the open tropical ocean. Sea animals graze them, and sea predators hunt the sea animals by body size. When drifting continents split an ocean into separate basins, each side gets its own new variants.</p></div>
+    <div><h3>Food webs form</h3><p>Grazers appear once plants cover enough land, and predators follow them. A grazer can only digest plants whose defences match its gut, so new plant variants get new defences and new grazer variants catch up. Predators hunt grazers of one body size, so new prey variants come out bigger or smaller, while bigger bodies cost more food. Herds and hunters rise and crash in cycles.</p></div>
+    <div><h3>New variants branch off</h3><p>Now and then a new variant appears with slightly different traits. So can a population cut off when drifting plates or rival species split its range, or a few castaways rafting to another shore. Species that can't keep up with a changing climate, rising seas or colliding continents go extinct.</p></div>
   </div>
   <h2 style="margin-top:34px">The age of people</h2>
   <div class="how">
-    <div><h3>People appear</h3><p>Once animals live on land, the most widespread land animal can grow clever. From then on the clock runs in years: each step is 25 years, plates and evolution pause, and ecosystems keep reacting.</p></div>
+    <div><h3>People appear</h3><p>Once animals live on land, the most widespread land animal can grow clever. From then on the clock runs in years: each step is 25 years, plates and new variants pause, and ecosystems keep reacting.</p></div>
     <div><h3>Peoples and tongues</h3><p>Each people has its own made-up language, and its city names are built from that language's sounds. Groups cut off by the sea, or on the edges of large peoples, break away and their speech drifts, which grows a tree of languages.</p></div>
     <div><h3>Know-how spreads</h3><p>Larger, better-connected peoples invent faster: farming, boats, bronze and writing, iron, empires, ocean-going ships, printing, steam, electricity and spaceflight. Neighbours and trading partners pass on what they know.</p></div>
     <div><h3>The planet pays</h3><p>Hunting thins herds, fields replace wild plants, and some species are driven extinct. Industry warms the climate, which can melt ice and shift where everything can live.</p></div>
@@ -204,33 +204,33 @@
   <h3 style="margin-top:30px">Layers still to come</h3>
   <div class="steps">
     <span class="step done">Planet: plates and climate</span>
-    <span class="step done">Ecology: species evolve and spread</span>
+    <span class="step done">Ecology: species spread and branch into new variants</span>
     <span class="step done">Civilization: settlements, trade and languages</span>
     <span class="step done">Zoom from orbit to a valley</span>
     <span class="step now">Edit history: move a continent, then replay</span>
   </div>
 </div></section>
 
-<script src="js/core.js?v=20"></script>
-<script src="js/geo.js?v=20"></script>
-<script src="js/climate.js?v=20"></script>
-<script src="js/life.js?v=20"></script>
-<script src="js/people.js?v=20"></script>
-<script src="js/colour.js?v=20"></script>
-<script src="js/history.js?v=20"></script>
-<script src="js/ui.js?v=20"></script>
-<script src="js/render.js?v=20"></script>
-<script src="js/charts.js?v=20"></script>
-<script src="js/input.js?v=20"></script>
-<script src="js/valley.js?v=20"></script>
-<script src="js/edit.js?v=20"></script>
-<script src="js/living.js?v=20"></script>
-<script src="js/story.js?v=20"></script>
-<script src="js/replay.js?v=20"></script>
-<script src="js/currents.js?v=20"></script>
-<script src="js/watch.js?v=20"></script>
-<script src="js/space.js?v=20"></script>
-<script src="js/lab.js?v=20"></script>
-<script src="js/main.js?v=20"></script>
+<script src="js/core.js?v=21"></script>
+<script src="js/geo.js?v=21"></script>
+<script src="js/climate.js?v=21"></script>
+<script src="js/life.js?v=21"></script>
+<script src="js/people.js?v=21"></script>
+<script src="js/colour.js?v=21"></script>
+<script src="js/history.js?v=21"></script>
+<script src="js/ui.js?v=21"></script>
+<script src="js/render.js?v=21"></script>
+<script src="js/charts.js?v=21"></script>
+<script src="js/input.js?v=21"></script>
+<script src="js/valley.js?v=21"></script>
+<script src="js/edit.js?v=21"></script>
+<script src="js/living.js?v=21"></script>
+<script src="js/story.js?v=21"></script>
+<script src="js/replay.js?v=21"></script>
+<script src="js/currents.js?v=21"></script>
+<script src="js/watch.js?v=21"></script>
+<script src="js/space.js?v=21"></script>
+<script src="js/lab.js?v=21"></script>
+<script src="js/main.js?v=21"></script>
 </body>
 </html>

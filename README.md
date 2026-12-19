@@ -33,7 +33,7 @@ Then open http://localhost:8765.
 ## What's in it
 
 - **Planet:** plate tectonics, erosion, hotspots, rifting, climate with ice-albedo feedback, wind belts, rain shadows and ocean currents.
-- **Life:** six kinds of life on land and sea: plants, grazers, predators, plankton, sea animals and sea predators. Each species is a simple game piece with a few traits, such as the climate it likes and its size. New species branch off when groups are cut apart, and species die out when their land changes. These are game rules, not biology.
+- **Life:** a rule-based layer. Six kinds of life on land and sea: plants, grazers, predators, plankton, sea animals and sea predators. Each species is a simple game piece with a few traits, such as the climate it likes and its size. New variants branch off now and then or when groups are cut apart, and species die out when their land changes. These are game rules, not biology.
 - **Events:** only simple-effect events: regional droughts and the famines they bring, supervolcanoes that cool the climate, ice ages and hothouses, land bridges and golden ages. There are no impacts and no disease.
 - **People:** cultures with generated languages, faiths born from what they lived through, governments, wars, alliances, droughts and famines, collapses, ruins, archaeology, and a space age.
 - **Watchers:** the world notices when ocean currents take new paths, when rains fail across a continent and when forests shrink. Each event names the nearby upstream event that caused it.

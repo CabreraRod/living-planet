@@ -44,7 +44,7 @@ function restoreWorld(w){
   if(other)startDetail();
   census();analyze(2);
 }
-// a fingerprint of everything that evolves: two worlds with the same fingerprint are the same world
+// a fingerprint of everything that changes: two worlds with the same fingerprint are the same world
 function worldHash(){
   let h=2166136261>>>0;
   const mix=a=>{const u=new Uint8Array(a.buffer,a.byteOffset,a.byteLength);for(let i=0;i<u.length;i++){h^=u[i];h=Math.imul(h,16777619)}};

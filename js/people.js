@@ -1,6 +1,6 @@
 // Living planet: peoples, languages, know-how and cities
 /* ---------- people ---------- */
-// The age of people runs on its own clock: each step is 25 years. Plates and evolution pause,
+// The age of people runs on its own clock: each step is 25 years. Plates and new variants pause,
 // but ecosystems keep reacting to people. A culture is a people with its own language and know-how.
 const YSTEP=25;
 const LV=['foraging','farming','boats','bronze and writing','iron','roads and empires','ocean-going ships','printing','steam power','electricity','spaceflight'];
@@ -268,7 +268,7 @@ function backToDeep(){
   if(set.layer==='people')set.layer='terrain';
   if(set.tree==='lang')set.tree='species';
   census();analyze(2);
-  ev('Back in deep time, before people. Evolution carries on');
+  ev('Back in deep time, before people. New variants appear again');
   syncCtl();recolor();ui();drawTL();drawTree();showSel();dirty=true;
 }
 // screen position of a cell's centre, or null if it is on the far side of the globe

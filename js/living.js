@@ -352,7 +352,7 @@ function checkEverywhere(){
 }
 
 /* ---------- the chronicle ---------- */
-const LOWER=/^(The|A|An|Two|All|Life|Plants|Grazers|Predators|Sea|Every|Continents|Volcanic|Dust|Ash|You|Archaeologists|Naturalists|War|Revolution|Traders|Animals|Long|After|Again|Back|Mass|Challenge)\b/;
+const LOWER=/^(The|A|An|New|Two|All|Life|Plants|Grazers|Predators|Sea|Every|Continents|Volcanic|Dust|Ash|You|Archaeologists|Naturalists|War|Revolution|Traders|Animals|Long|After|Again|Back|Mass|Challenge)\b/;
 function sentence(e){
   const t=LOWER.test(e.text)?e.text[0].toLowerCase()+e.text.slice(1):e.text;
   const why=becauseOf(e);
