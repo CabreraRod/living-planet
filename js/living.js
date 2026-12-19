@@ -88,25 +88,15 @@ function climateTick(){
   shiftT+=(shiftTarget-shiftT)*0.15;
   if(shiftLeft>0&&--shiftLeft===0){shiftTarget=0;ev('The climate settles back',[cs.shift]);cs.shift=null}
 }
-function epidemic(){
-  census();
-  const c=[];for(let id=1;id<sp.length;id++){const s=sp[id];if(s.died===null&&(s.kind===1||s.kind===2||s.kind===4)&&SCNT[id]>250)c.push(id)}
-  if(!c.length)return;
-  const id=c[(rng()*c.length)|0],[O,P]=grids()[sp[id].kind];
-  for(let i=0;i<N;i++)if(O[i]===id&&rng()<0.75){O[i]=0;P[i]=0}
-  noteDisaster(ev(`A disease sweeps through ${nm(id)}, killing most of these ${KW[sp[id].kind]}s`,[`${nm(id)} crowding ${fmt(SCNT[id])} places`]),3);
-  census();
-}
 function randomDeep(){
   if(set.random===false)return;
   const r=rng();
   if(r<0.002)asteroid(cellVec((rng()*N)|0),true);
   else if(r<0.007)eruption(volcanoSite(false),false);
   else if(r<0.011&&!shiftLeft)climateShift(rng()<0.5?-1:1,3+rng()*5,20+((rng()*40)|0),false);
-  else if(r<0.019)epidemic();
 }
 
-/* ---------- peoples: faith, rule, war and peace, plague, collapse, ruins, discovery ---------- */
+/* ---------- peoples: faith, rule, war and peace, famine, collapse, ruins, discovery ---------- */
 function foundFaith(c){
   const cu=cults[c],L=set.sea,mem=cu.mem||[];
   const m=mem.find(x=>x.k==='rock'||x.k==='volcano'||x.k==='ruin')||mem[0];
@@ -114,7 +104,7 @@ function foundFaith(c){
   if(m&&m.k==='rock')god=`the burning star that fell ${/^at /.test(m.p)?'from the sky':m.p}`;
   else if(m&&m.k==='volcano')god=`the fire mountain that buried ${/^at /.test(m.p)?'the old lands':m.p.replace(/^near the city of /,'the city of ')}`;
   else if(m&&m.k==='ruin')god=`the Old Ones who built ${m.p}`;
-  else if(m&&m.k==='plague')god=`the pale mother who sent ${m.p}`;
+  else if(m&&m.k==='famine')god='the rain-giver who once withheld the rains';
   else{
     const h=cu.home;let coast=false;for(let d=0;d<4;d++)if(elev[NB[h*4+d]]<=L)coast=true;
     const beast=gOcc[h]||cOcc[h];
@@ -158,7 +148,7 @@ function politics(){
       m.leg=1;civ.told=civ.told||{};if(cu.pop<100||civ.told[m.k+m.p]||(m.k==='ruin'&&(civ.told.ruins||0)>=3))continue;civ.told[m.k+m.p]=1;if(m.k==='ruin')civ.told.ruins=(civ.told.ruins||0)+1;
       const t=m.k==='rock'?`the fall of the burning star ${m.p} has become legend among ${cname(k)}: they say a god struck the earth`
         :m.k==='volcano'?`the fire mountain ${m.p} lives on in the legends of ${cname(k)} as the anger of the gods`
-        :m.k==='plague'?`${cname(k)} still tell of ${m.p} as a punishment from the gods`
+        :m.k==='famine'?`${cname(k)} still tell of ${m.p} as a punishment from the gods`
         :`${cname(k)} come to believe the builders of ${m.p} were gods`;
       ev(capit(t),m.e?[m.e]:[]);
     }
@@ -189,22 +179,19 @@ function diplomacy(){
   }
   civ.warSet=new Set(Object.keys(Wr).map(Number));
 }
-function plague(){
+// a drought fails the harvests across one people's lands (and sometimes their neighbours')
+function famine(){
   const cand=[];let tot=0;
-  for(let k=1;k<cults.length;k++){const cu=cults[k];if(cu.died===null&&cu.lvl>=2&&cu.pop>200){cand.push(k);tot+=cu.pop}}
+  for(let k=1;k<cults.length;k++){const cu=cults[k];if(cu.died===null&&cu.lvl>=1&&cu.pop>200){cand.push(k);tot+=cu.pop}}
   if(!cand.length)return;
   let x=rng()*tot,c=cand[0];for(const k of cand){x-=cults[k].pop;if(x<=0){c=k;break}}
-  const adj=new Map();
-  for(const k of civ.pairs){const a=Math.floor(k/65536),b=k%65536;(adj.get(a)||adj.set(a,[]).get(a)).push(b);(adj.get(b)||adj.set(b,[]).get(b)).push(a)}
-  for(const r of civ.routes){const a=CUL[r.a],b=CUL[r.b];if(a&&b&&a!==b){(adj.get(a)||adj.set(a,[]).get(a)).push(b);(adj.get(b)||adj.set(b,[]).get(b)).push(a)}}
-  const hit=new Set([c]);let front=[c];
-  for(let round=0;round<3;round++){const nx=[];for(const a of front)for(const b of adj.get(a)||[])if(!hit.has(b)&&rng()<0.45){hit.add(b);nx.push(b)}front=nx}
-  const name=`the ${word(cults[c].lang,2).toLowerCase()} fever`;let lost=0;
-  for(let i=0;i<N;i++)if(CUL[i]&&hit.has(CUL[i])){const f=0.55+rng()*0.25;lost+=HP[i]*(1-f);HP[i]*=f}
-  const ms=[];for(const k of hit){const cu=cults[k];cu.hurt=1;cu.mem=cu.mem||[];const m={k:'plague',p:name,y:civ.year};cu.mem.push(m);ms.push(m);if(cu.mem.length>6)cu.mem.shift()}
-  const city=civ.cities.find(q=>q.c===c);
-  const pe=ev(`${capit(name)} breaks out ${city?`in ${city.name}`:`among ${cname(c)}`}${hit.size>2?` and spreads to ${hit.size-1} more peoples`:hit.size>1?' and spreads to a neighbouring people':''}: ${fmtPop(lost)} die`,[civ.routes.length?'crowded cities linked by trade routes':'crowded towns']);
-  for(const m of ms)m.e=cz(pe);for(const k of hit)blame(k,pe);noteDisaster(pe,3);
+  const adj=new Set();for(const k of civ.pairs){const a=Math.floor(k/65536),b=k%65536;if(a===c&&rng()<0.4)adj.add(b);if(b===c&&rng()<0.4)adj.add(a)}
+  const hit=new Set([c,...adj]),name=`the great famine of the ${cults[c].name}`;let lost=0;
+  for(let i=0;i<N;i++)if(CUL[i]&&hit.has(CUL[i])){const f=0.7+rng()*0.15;lost+=HP[i]*(1-f);HP[i]*=f}
+  const ms=[];for(const k of hit){const cu=cults[k];cu.hurt=1;cu.mem=cu.mem||[];const m={k:'famine',p:name,y:civ.year};cu.mem.push(m);ms.push(m);if(cu.mem.length>6)cu.mem.shift()}
+  const why=cs.shift&&shiftT>0.5?[cs.shift]:['years of failed rains'];
+  const fe=ev(`Years of drought bring famine to ${cname(c)}${hit.size>1?` and ${hit.size-1} neighbouring ${hit.size>2?'peoples':'people'}`:''}: ${fmtPop(lost)} perish`,why);
+  for(const m of ms)m.e=cz(fe);for(const k of hit)blame(k,fe);noteDisaster(fe,3);
 }
 // a people breaks into n pieces around random seeds
 function breakApart(k,n){
@@ -261,7 +248,7 @@ function discoveries(){
 function randomCiv(){
   if(set.random===false)return;
   const r=rng();
-  if(r<0.06)plague();
+  if(r<0.06)famine();
   else if(r<0.075)eruption(volcanoSite(true),false);
   else if(r<0.095&&!shiftLeft)climateShift(rng()<0.5?-1:1,2+rng()*2,40,false);
   else if(r<0.0965)asteroid(cellVec((rng()*N)|0),true);
@@ -309,16 +296,16 @@ function extinguish(){
   editEv(`You wipe out ${nm(sel)}`);
   census();recolor();ui();drawTree();showSel();dirty=true;
 }
-const GENES=[
+const TRAITS=[
   ['t','Favourite temperature','°C',-25,40,1,k=>true],
   ['tt','Tolerance','± °C',3,16,0.5,k=>true],
   ['p','Favourite rain','mm',100,4000,50,k=>k===0],
   ['c','Toxins it makes or can eat','',0,1,0.05,k=>k===0||k===1||k===3||k===4],
   ['z','Body size (or prey size)','',0,1,0.05,k=>k===1||k===2||k===4||k===5],
   ['d','How far it spreads','',0.04,0.7,0.01,k=>true]];
-function geneEditor(el){
-  const s=sp[sel],g=s.g,box=document.createElement('div');box.className='genes';
-  for(const [key,label,unit,min,max,step,ok] of GENES){
+function traitEditor(el){
+  const s=sp[sel],g=s.g,box=document.createElement('div');box.className='traits';
+  for(const [key,label,unit,min,max,step,ok] of TRAITS){
     if(!ok(s.kind))continue;
     const val=key==='p'?Math.round(10**(g.p??2.8)):g[key]??0.4;
     const lab=document.createElement('label');lab.htmlFor='g_'+key;
@@ -328,11 +315,11 @@ function geneEditor(el){
     const show=()=>{o.textContent=`${(+inp.value).toFixed(step<1?2:0)} ${unit}`};show();inp.addEventListener('input',show);
     row.append(a,o);lab.append(row,inp);box.append(lab);
   }
-  const go=document.createElement('button');go.className='b pri';go.textContent='Rewrite its genes';
+  const go=document.createElement('button');go.className='b pri';go.textContent='Apply these traits';
   go.addEventListener('click',()=>{
     pushUndo();
-    for(const [key] of GENES){const inp=$('g_'+key);if(!inp)continue;const v=+inp.value;g[key]=key==='p'?Math.log10(v):v}
-    setG(sel);editEv(`You rewrite the genes of ${nm(sel)}`);recolor();showSel();dirty=true;
+    for(const [key] of TRAITS){const inp=$('g_'+key);if(!inp)continue;const v=+inp.value;g[key]=key==='p'?Math.log10(v):v}
+    setG(sel);editEv(`You reshape the traits of ${nm(sel)}`);recolor();showSel();dirty=true;
   });
   box.append(go);el.append(box);
 }

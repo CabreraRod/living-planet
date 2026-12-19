@@ -86,7 +86,7 @@ h4{margin:0 0 8px;font:600 15px Sora,Inter,sans-serif}
 #chal{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:10px;font-size:15px}
 #chal li span{color:var(--mute)}
 #chal li.done b{color:var(--acc)}
-.genes{display:grid;gap:8px;width:100%;margin-top:6px}
+.traits{display:grid;gap:8px;width:100%;margin-top:6px}
 .hint{color:var(--mute);font-size:14px;margin-top:-10px}
 .chip:disabled{opacity:0.4;cursor:default}
 #tree{width:100%;height:300px;display:block;cursor:pointer}

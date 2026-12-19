@@ -3,7 +3,7 @@
 // Five kinds share one species list: 0 land plants, 1 grazers (eat plants), 2 predators (eat grazers),
 // 3 plankton (drift in the sea), 4 sea animals (eat plankton). Life begins in the sea.
 // Each kind has its own grid: the species living in a cell, and its density 0..1.
-// Genome: t/tt = favourite temperature and tolerance; p/pt = favourite rainfall (log10 mm) and tolerance (plants);
+// Traits (simple game rules, not biology): t/tt = favourite temperature and tolerance; p/pt = favourite rainfall (log10 mm) and tolerance (plants);
 // d = dispersal; c = a plant's defence chemistry, or the defence a grazer can digest;
 // z = a grazer's body size, or the prey size a predator is built to hunt.
 const MAXS=9000,CAPK=[200,110,70,90,60,45],KN=['plant','grazer','predator','plankton','sea animal','sea predator'],MARINE=k=>k>=3;
@@ -42,6 +42,7 @@ function newSpecies(par,g,newGenus,kind){
   sp.push({id,par,kind,born:time,died:null,g,hue,gen,epi:pick(ES)+pick(EE)});
   setG(id);return id;
 }
+// a new species varies its parent's traits a little
 function mutate(g,k){
   const m={t:g.t+(rng()-0.5)*7*k,tt:clamp(g.tt*(1+(rng()-0.5)*0.45*k),3,16),d:clamp(g.d+(rng()-0.5)*0.16*k,0.04,0.7)};
   if(g.p!==undefined){m.p=clamp(g.p+(rng()-0.5)*0.35*k,1.8,3.7);m.pt=clamp(g.pt*(1+(rng()-0.5)*0.45*k),0.12,0.7)}

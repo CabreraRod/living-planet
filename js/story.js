@@ -95,7 +95,7 @@ function narrateDeep(){
     if(r<0.15)asteroid(cellVec((rng()*N)|0),true);
     else if(r<0.45)eruption(volcanoSite(false),false);
     else if(r<0.75&&!shiftLeft)climateShift(rng()<0.5?-1:1,3+rng()*5,20+((rng()*40)|0),false);
-    else epidemic();
+    else if(!shiftLeft)climateShift(1,3+rng()*3,25,false,'A long drought grips the continents');
   }else{
     const r=rng();
     if(r<0.5){if(!breakthrough())landBridge()}
@@ -112,7 +112,7 @@ function narrateCiv(){
   nar.beats++;
   if(nar.tension<S.max*0.5&&rng()<S.dis){
     const r=rng();
-    if(r<0.45)plague();
+    if(r<0.45)famine();
     else if(r<0.7)eruption(volcanoSite(true),false);
     else if(r<0.95||set.story!=='wild'){if(!shiftLeft)climateShift(rng()<0.5?-1:1,2+rng()*2,40,false)}
     else asteroid(cellVec((rng()*N)|0),true);

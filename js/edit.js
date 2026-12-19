@@ -114,7 +114,7 @@ function drawImpact(){
 function syncTools(){
   if(!toolOk(set.tool))set.tool='look';
   document.querySelectorAll('[data-tool]').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.tool===set.tool);b.disabled=!toolOk(b.dataset.tool)});
-  $('toolhint').textContent=!toolOk('introduce')&&set.tool==='look'&&!civ?'Pick a species in the tree of life or on the Life map to release it elsewhere, rewrite its genes or wipe it out.':set.tool==='look'&&civ?'Moving continents takes millions of years, so it is only possible in deep time.':TOOLHINT[set.tool];
+  $('toolhint').textContent=!toolOk('introduce')&&set.tool==='look'&&!civ?'Pick a species in the tree of life or on the Life map to release it elsewhere, adjust its traits or wipe it out.':set.tool==='look'&&civ?'Moving continents takes millions of years, so it is only possible in deep time.':TOOLHINT[set.tool];
   cv.classList.toggle('editing',set.tool!=='look');
 }
 document.querySelectorAll('[data-tool]').forEach(b=>b.addEventListener('click',()=>{set.tool=b.dataset.tool;syncTools()}));

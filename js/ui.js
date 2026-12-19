@@ -132,8 +132,8 @@ function showSel(){
   x.addEventListener('click',()=>{sel=0;showSel();recolor();drawTree();syncTools();dirty=true});
   const rel=document.createElement('button');rel.className='b';rel.textContent='Release it elsewhere';
   rel.addEventListener('click',()=>{set.tool='introduce';syncTools();$('globe').scrollIntoView({block:'center'})});
-  const gen=document.createElement('button');gen.className='b';gen.textContent='Edit its genes';
-  gen.addEventListener('click',()=>{const g=el.querySelector('.genes');if(g)g.remove();else geneEditor(el)});
+  const gen=document.createElement('button');gen.className='b';gen.textContent='Adjust its traits';
+  gen.addEventListener('click',()=>{const g=el.querySelector('.traits');if(g)g.remove();else traitEditor(el)});
   const kill=document.createElement('button');kill.className='b';kill.textContent='Wipe it out';kill.disabled=sp[sel].died!==null;
   kill.addEventListener('click',extinguish);
   const fol=document.createElement('button');fol.className='b';fol.textContent='Follow it';fol.disabled=sp[sel].died!==null;
