@@ -47,7 +47,7 @@ function analyze(silent){
 let capT=null;
 const QUIET=/collide|spreading ridge|swallowed|welded|peoples now speak|Rewound|climate settles/;
 function caption(e){
-  const c=$('cap');if(!c||labOn||QUIET.test(e.text))return;
+  const c=$('cap');if(!c||labOn||quiet||QUIET.test(e.text))return;
   c.textContent='';const b=document.createElement('b');b.textContent=e.y!==undefined?`Year ${fmt(e.y)}`:fmtShort(e.t);
   c.append(b,document.createTextNode(e.text));
   if(e.c&&e.c[0]){const s=document.createElement('small');s.textContent=`After ${causeShort(e.c[0])}`;c.append(s)}
@@ -56,12 +56,14 @@ function caption(e){
 }
 // every event gets an id, and may name its causes (earlier events or plain reasons)
 function ev(text,causes){
-  const e=civ?{t:time,y:civ.year,text}:{t:time,text};e.id=++evSeq;
+  const e=civ?{t:time,y:civ.year,text}:{t:time,text};e.id=++evSeq;e.s=tick;
   if(causes){const c=causes.map(cz).filter(Boolean).slice(0,4);if(c.length)e.c=c}
+  if(onEv)onEv(e);
   events.push(e);caption(e);annals.push(e);if(annals.length>3000)annals.splice(0,500);if(events.length>80)events.shift();renderEvents();
   return e;
 }
 function renderEvents(){
+  if(quiet)return;
   const ol=$('events');ol.textContent='';
   for(let k=events.length-1;k>=0;k--){
     const li=document.createElement('li'),b=document.createElement('b');
@@ -75,28 +77,38 @@ function renderEvents(){
   }
 }
 function fmtShort(t){return t<1000?`${t} Myr`:`${(t/1000).toFixed(2)} Gyr`}
-function snap(){return{t:time,e:Int16Array.from(elev),p:plate.slice(),c:cc.slice(),a:Uint16Array.from(age),pl:plates.map(p=>p&&{...p}),fb,ns:nextSplit,fl:{...flags},
-  L:grids().map(([O,P])=>[O.slice(),Uint8Array.from(P,v=>v*255)]),nsp:sp.length,ru:RU.slice()}}
+// an exact copy of the world at this step: everything the simulation needs to carry on identically
+function snap(){return{t:time,tick,r:streamState(),e:elev.slice(),p:plate.slice(),c:cc.slice(),a:age.slice(),pl:JSON.stringify(plates),fb,ice:iceFrac,ns:nextSplit,fl:JSON.stringify(flags),
+  L:grids().map(([O,P])=>[O.slice(),P.slice()]),nsp:sp.length,spx:JSON.stringify(sp.slice(1).map(s=>[s.died,s.cdy??null,s.fos?1:0,s.g])),
+  ru:RU.slice(),rain:rain.slice(),M:M.slice(),T:T.slice(),deaths:deaths.slice(),col:col.slice(),grow,winter,shift:[shiftT,shiftTarget,shiftLeft],
+  cs:JSON.stringify(cs),nar:JSON.stringify(nar),ruins:JSON.stringify(ruins),past:JSON.stringify(past),rb:RB.slice(),fbs:FB.slice(),pcy:PCY.slice(),mon:JSON.stringify(mon),
+  set:{sun:set.sun,sea:set.sea,tect:set.tect,evo:set.evo,story:set.story}}}
 function sparkPt(){return{t:time,land:st.land,ice:st.ice,sp:aliveK[0],an:aliveK[1]+aliveK[2],sea:aliveK[3]+aliveK[4]+aliveK[5],gc:nOccK[1],pc:nOccK[2],sc:nOccK[4]}}
 function load(s){
   elev.set(s.e);plate.set(s.p);cc.set(s.c);age.set(s.a);
-  plates=s.pl.map(p=>p&&{...p});time=s.t;fb=s.fb;nextSplit=s.ns;flags={...s.fl};platesRGB();
-  grids().forEach(([O,P],k)=>{O.set(s.L[k][0]);const pp=s.L[k][1];for(let i=0;i<N;i++)P[i]=pp[i]/255});
-  if(s.ru)RU.set(s.ru);
-  sp.length=s.nsp;for(let id=1;id<sp.length;id++)if(sp[id].died!==null&&sp[id].died>s.t)sp[id].died=null;
-  deaths=[];if(sel>=sp.length)sel=0;census();
+  plates=JSON.parse(s.pl);time=s.t;tick=s.tick;fb=s.fb;iceFrac=s.ice;nextSplit=s.ns;flags=JSON.parse(s.fl);platesRGB();
+  grids().forEach(([O,P],k)=>{O.set(s.L[k][0]);P.set(s.L[k][1])});
+  RU.set(s.ru);rain.set(s.rain);M.set(s.M);T.set(s.T);deaths=s.deaths.slice();col.set(s.col);grow=s.grow;winter=s.winter;[shiftT,shiftTarget,shiftLeft]=s.shift;
+  if(s.rb){RB.set(s.rb);FB.set(s.fbs);PCY.set(s.pcy);mon=JSON.parse(s.mon)}
+  Object.assign(cs,JSON.parse(s.cs));Object.assign(nar,JSON.parse(s.nar));ruins=JSON.parse(s.ruins);past=JSON.parse(s.past);
+  sp.length=s.nsp;
+  JSON.parse(s.spx).forEach((a,k)=>{const q=sp[k+1];q.died=a[0];if(a[1]===null)delete q.cdy;else q.cdy=a[1];if(a[2])q.fos=1;else delete q.fos;q.g=a[3];setG(k+1)});
+  Object.assign(set,s.set);setStreams(s.r);curKey='';
+  if(sel>=sp.length)sel=0;census();analyze(2);
 }
 function rewind(s){
-  undo=[];winter=0;
+  undo=[];
   load(s);
+  // the saved moment is exact: left alone it replays the same future; change something and history branches
+  actions=actions.filter(a=>a.s<s.tick);
   hist=hist.filter(h=>h.t<=s.t);spark=spark.filter(p=>p.t<=s.t);const keep=e=>e.t<s.t||(e.t===s.t&&e.y===undefined);events=events.filter(keep);annals=annals.filter(keep);
-  plates.forEach(p=>{if(p)p.acc=rng()});
-  spin();analyze(true);ev(`Rewound to ${fmtShort(s.t)}. History branches from here`);
+  ev(`Rewound to ${fmtShort(s.t)}. Change something and history branches from here`);syncCtl();
   recolor();ui();drawTL();drawTree();dirty=true;
 }
 
 /* ---------- step ---------- */
 function step(){
+  tick++;
   if(civ){civStep();return}
   if(time>=1000&&!flags.nociv&&canStartCiv()&&(!flags.civEnd||time-flags.civEnd>=250)){startCiv(true);return}
   time++;
@@ -107,11 +119,11 @@ function step(){
   ecology();narrateDeep();climateTick();
   if(time%10===0){
     for(let k=0;k<6;k++)vicariance(k);
-    analyze(false);spark.push(sparkPt());checkEverywhere();
+    analyze(false);monitors();spark.push(sparkPt());checkEverywhere();
     if(!ach.five&&alive>0&&annals.filter(e=>/Mass extinction/.test(e.text)).length>=5)achieve('five');
     renderChron();
     if(spark.length>800)spark=spark.filter((_,i)=>i%2===0);
-    if(time%Math.max(10,hist.length>1?hist[1].t-hist[0].t:10)===0){hist.push(snap());if(hist.length>120)hist=hist.filter((_,i)=>i%2===0)}
+    if(time%Math.max(10,hist.length>1?hist[1].t-hist[0].t:10)===0){hist.push(snap());if(hist.length>30)hist=hist.filter((_,i)=>i%2===0)}
     drawTL();drawTree();
   }
 }

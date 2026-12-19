@@ -21,8 +21,7 @@ function currentField(){
   }
 }
 function oceanCurrents(Tz){
-  const key=`${civ?civ.start:time-time%4}|${set.sea}`;
-  if(key!==curKey){curKey=key;currentField()}
+  currentField();
   for(let it=0;it<12;it++){
     for(let i=0;i<N;i++){const j=UP[i];TMP[i]=j<0?Tz[i]:0.3*Tz[i]+0.7*Tz[j]}
     Tz.set(TMP);

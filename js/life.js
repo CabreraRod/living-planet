@@ -22,7 +22,7 @@ const GS=['thal','vor','cel','myr','pha','dra','lum','sil','quor','bel','ner','o
 const GE=['ora','is','on','ia','us','ex','ella','um','ax','ida'];
 const ES=['vesc','rub','alt','mir','gran','silv','aur','fusc','long','pall','ferr','luc','noct','bor','aust','vir','tenu'];
 const EE=['a','is','um','ens','ica','ata'];
-const pick=a=>a[(rng()*a.length)|0];
+const pick=(a,r=rngE)=>a[(r()*a.length)|0];
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const nm=id=>sp[id]?`${sp[id].gen} ${sp[id].epi}`:'';
 const grids=()=>[[occ,pop],[gOcc,gPop],[cOcc,cPop],[mOcc,mPop],[sOcc,sPop],[pOcc,pPop]];
@@ -33,21 +33,21 @@ function setG(id){
     :s.kind?Math.pow(8/g.tt,0.2)*(1-0.3*g.d) // animals: specialists and stay-at-homes compete harder
     :(1-0.45*g.d)*Math.pow(7/g.tt,0.22)*Math.pow(0.35/g.pt,0.22)*(1-0.12*(g.c??0)); // plants: toxins cost growth
 }
-function newSpecies(par,g,newGenus,kind){
+function newSpecies(par,g,newGenus,kind,r=rngE){
   if(sp.length>MAXS)return 0;
   const p=par?sp[par]:null;kind=kind??(p?p.kind:0);
   const id=sp.length,same=p&&p.kind===kind;
-  const gen=(!same||newGenus)?(s=>s[0].toUpperCase()+s.slice(1))(pick(GS)+pick(GE)):p.gen;
-  const hue=same?(p.hue+(rng()-0.5)*26+360)%360:[110+rng()*60,28+rng()*22,340+rng()*25,180+rng()*30,245+rng()*35,295+rng()*25][kind]%360;
-  sp.push({id,par,kind,born:time,died:null,g,hue,gen,epi:pick(ES)+pick(EE)});
+  const gen=(!same||newGenus)?(s=>s[0].toUpperCase()+s.slice(1))(pick(GS,r)+pick(GE,r)):p.gen;
+  const hue=same?(p.hue+(r()-0.5)*26+360)%360:[110+r()*60,28+r()*22,340+r()*25,180+r()*30,245+r()*35,295+r()*25][kind]%360;
+  sp.push({id,par,kind,born:time,died:null,g,hue,gen,epi:pick(ES,r)+pick(EE,r)});
   setG(id);return id;
 }
 // a new species varies its parent's traits a little
-function mutate(g,k){
-  const m={t:g.t+(rng()-0.5)*7*k,tt:clamp(g.tt*(1+(rng()-0.5)*0.45*k),3,16),d:clamp(g.d+(rng()-0.5)*0.16*k,0.04,0.7)};
-  if(g.p!==undefined){m.p=clamp(g.p+(rng()-0.5)*0.35*k,1.8,3.7);m.pt=clamp(g.pt*(1+(rng()-0.5)*0.45*k),0.12,0.7)}
-  if(g.c!==undefined)m.c=clamp(g.c+(rng()-0.5)*0.5*k,0,1);
-  if(g.z!==undefined)m.z=clamp(g.z+(rng()-0.5)*0.3*k,0,1);
+function mutate(g,k,r=rngE){
+  const m={t:g.t+(r()-0.5)*7*k,tt:clamp(g.tt*(1+(r()-0.5)*0.45*k),3,16),d:clamp(g.d+(r()-0.5)*0.16*k,0.04,0.7)};
+  if(g.p!==undefined){m.p=clamp(g.p+(r()-0.5)*0.35*k,1.8,3.7);m.pt=clamp(g.pt*(1+(r()-0.5)*0.45*k),0.12,0.7)}
+  if(g.c!==undefined)m.c=clamp(g.c+(r()-0.5)*0.5*k,0,1);
+  if(g.z!==undefined)m.z=clamp(g.z+(r()-0.5)*0.3*k,0,1);
   return m;
 }
 function fit(s,i){const a=(T[i]-GT[s])/GTT[s],b=(LGP[i]-GP[s])/GPT[s];return GPK[s]*Math.exp(-0.5*(a*a+b*b))}
@@ -77,12 +77,12 @@ function seedLife(again){
   for(let i=0;i<N;i++)if(elev[i]<=L&&L-elev[i]<1200&&T[i]>14&&T[i]<29)c.push(i);
   if(!c.length)for(let i=0;i<N;i++)if(elev[i]<=L&&T[i]>0)c.push(i);
   if(!c.length)return;
-  const i=c[(rng()*c.length)|0],id=newSpecies(0,{t:T[i]-2,tt:9,d:0.5,c:0.2},true,3);
-  for(let k=0;k<3;k++){const j=k?c[(rng()*c.length)|0]:i;if(!mOcc[j])convert(mOcc,j,0,id)} // a few separate seas, so one closing bay can't end it
+  const i=c[(rngE()*c.length)|0],id=newSpecies(0,{t:T[i]-2,tt:9,d:0.5,c:0.2},true,3);
+  for(let k=0;k<3;k++){const j=k?c[(rngE()*c.length)|0]:i;if(!mOcc[j])convert(mOcc,j,0,id)} // a few separate seas, so one closing bay can't end it
   for(let j=0;j<N;j++)if(mOcc[j]===id)mPop[j]=0.5;
   census();ev(again?`Life arises again in the sea: ${nm(id)}`:`Life begins in a warm, shallow sea: ${nm(id)}, a drifting plankton`);
 }
-const pickCell=k=>nOccK[k]?OCCLK[k][(rng()*nOccK[k])|0]:-1;
+const pickCell=k=>nOccK[k]?OCCLK[k][(rngE()*nOccK[k])|0]:-1;
 function settle(kind,i,id,p){const [O,P]=grids()[kind];convert(O,i,0,id);for(let j=0;j<N;j++)if(O[j]===id)P[j]=p}
 // coastal algae grow ashore and become the first land plants
 function spawnPlants(){
@@ -124,7 +124,7 @@ function spawnAnimal(kind){
   const food=kind===1?occ[i]:gOcc[i];if(!food)return;
   let par=kind===1?0:food;
   if(kind===1){const j=pickCell(4);if(j>=0&&sOcc[j])par=sOcc[j]}
-  const g=kind===1?{t:T[i],tt:8,c:GC[food],z:0.3+rng()*0.4,d:0.4}:{t:T[i],tt:8,z:GZ[food],d:0.45};
+  const g=kind===1?{t:T[i],tt:8,c:GC[food],z:0.3+rngE()*0.4,d:0.4}:{t:T[i],tt:8,z:GZ[food],d:0.45};
   const id=newSpecies(par,g,true,kind);if(!id)return;
   settle(kind,i,id,0.3);
   const key=kind===1?'g':'c',n2=(flags[key+'n']||0)+1;flags[key+'n']=n2;flags[key]=time;
@@ -147,11 +147,11 @@ function spread(kind){
   for(let pass=0;pass<2;pass++){
     eOcc.set(O);ePop.set(P);
     for(let i=0;i<N;i++){
-      const s=eOcc[i];if(!s||rng()>GD[s]*3)continue;
-      const j=NB[i*4+((rng()*4)|0)];if(!habitable(kind,j))continue;
+      const s=eOcc[i];if(!s||rngE()>GD[s]*3)continue;
+      const j=NB[i*4+((rngE()*4)|0)];if(!habitable(kind,j))continue;
       const o=eOcc[j];
       if(!o){if(!O[j]&&value(kind,s,j)>TH[kind]){O[j]=s;P[j]=START[kind]}}
-      else if(o!==s&&!civ&&rng()<0.3&&value(kind,s,j)>value(kind,o,j)*(0.75+0.5*ePop[j])){O[j]=s;P[j]=0.15} // no displacement on the short clock of people
+      else if(o!==s&&!civ&&rngE()<0.3&&value(kind,s,j)>value(kind,o,j)*(0.75+0.5*ePop[j])){O[j]=s;P[j]=0.15} // no displacement on the short clock of people
     }
   }
 }
@@ -159,15 +159,15 @@ function spread(kind){
 function mutants(kind,rate){
   const [O,P]=grids()[kind],Lk=OCCLK[kind],n=nOccK[kind];let tries=n*rate*(set.evo||1);
   while(tries>0&&n&&aliveK[kind]<CAPK[kind]){
-    if(tries<1&&rng()>tries)break;tries--;
-    const i=Lk[(rng()*n)|0],s=O[i];if(!s)continue;
+    if(tries<1&&rngE()>tries)break;tries--;
+    const i=Lk[(rngE()*n)|0],s=O[i];if(!s)continue;
     const g=mutate(sp[s].g,1);g.t+=0.35*(T[i]-g.t);
     if(kind===0)g.p+=0.35*(LGP[i]-g.p);
     else if(kind===1&&occ[i])g.c+=0.35*(GC[occ[i]]-g.c);
     else if(kind===2&&gOcc[i])g.z+=0.35*(GZ[gOcc[i]]-g.z);
     else if(kind===4&&mOcc[i])g.c+=0.35*(GC[mOcc[i]]-g.c);
     else if(kind===5&&sOcc[i])g.z+=0.35*(GZ[sOcc[i]]-g.z);
-    const c=newSpecies(s,g,rng()<0.15);
+    const c=newSpecies(s,g,rngE()<0.15);
     if(c){convert(O,i,s,c);P[i]=Math.max(P[i],0.3);aliveK[kind]++;alive++}
   }
 }
@@ -210,7 +210,7 @@ function ecology(){
     hunter(pOcc,pPop,i,!land,sOcc,sPop);
   }
   for(let k=0;k<6;k++)spread(k);
-  if(!civ){mutants(0,0.0003);mutants(1,0.00015);mutants(2,0.0002);mutants(3,0.000025);mutants(4,0.00003);mutants(5,0.00004);if(rng()<0.3)raft()}
+  if(!civ){mutants(0,0.0003);mutants(1,0.00015);mutants(2,0.0002);mutants(3,0.000025);mutants(4,0.00003);mutants(5,0.00004);if(rngE()<0.3)raft()}
   census();
   if(civ)return; // in the age of people, evolution is too slow to matter
   if(!flags.sw&&nOccK[3]>1500&&time>=25)spawnSea();
@@ -220,13 +220,13 @@ function ecology(){
   else if(flags.g&&!flags.c&&nOccK[1]>300&&time-flags.g>=40)spawnAnimal(2);
 }
 function raft(){
-  const L=set.sea,i=(rng()*N)|0,s=occ[i];if(!s||aliveK[0]>=CAPK[0])return;
-  const d=(rng()*4)|0,len=3+((rng()*16)|0);let j=i,wet=false,landed=false;
+  const L=set.sea,i=(rngE()*N)|0,s=occ[i];if(!s||aliveK[0]>=CAPK[0])return;
+  const d=(rngE()*4)|0,len=3+((rngE()*16)|0);let j=i,wet=false,landed=false;
   for(let k=0;k<len;k++){j=NB[j*4+d];if(elev[j]<=L)wet=true;else if(wet){landed=true;break}}
   if(!landed||occ[j]===s)return;
   const fj=fit(s,j),fo=occ[j]?fit(occ[j],j)*pop[j]:0;
   if(fj>0.15&&fj>fo){
-    const c=newSpecies(s,mutate(sp[s].g,0.6),rng()<0.3);if(!c)return;
+    const c=newSpecies(s,mutate(sp[s].g,0.6),rngE()<0.3);if(!c)return;
     occ[j]=c;pop[j]=0.3;
     if(!flags.raft){flags.raft=1;ev(`${nm(c)} rafts across the sea and settles new land`)}
   }
@@ -263,7 +263,7 @@ function vicariance(kind){
   const to=new Int32Array(lab+1);let made=0;
   for(let c=1;c<=lab;c++){
     if(csz[c]<15||big.get(cs[c])===c||aliveK[kind]+made>=CAPK[kind])continue;
-    const id=newSpecies(cs[c],mutate(sp[cs[c]].g,0.5),rng()<0.12);if(id){to[c]=id;made++}
+    const id=newSpecies(cs[c],mutate(sp[cs[c]].g,0.5),rngE()<0.12);if(id){to[c]=id;made++}
   }
   if(made){for(let i=0;i<N;i++){const t=to[CLAB[i]];if(t)O[i]=t}census()}
 }

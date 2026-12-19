@@ -26,16 +26,17 @@ function placeName(v){
   return`at ${Math.abs(la).toFixed(0)}°${la>=0?'N':'S'} ${Math.abs(lo).toFixed(0)}°${lo>=0?'E':'W'}`;
 }
 function pushUndo(){
-  undo.push({s:snap(),c:civ?civSnap():null,ev:events.slice(),an:annals.length,winter,shift:[shiftT,shiftTarget,shiftLeft],pl:plates.map(p=>p&&{...p})});
+  if(replaying)return;
+  undo.push({s:snap(),c:civ?civSnap():null,ev:events.slice(),an:annals.length,acts:actions.length});
   if(undo.length>6)undo.shift();
   $('undo').disabled=false;
 }
 function undoEdit(){
   const u=undo.pop();if(!u)return;
-  load(u.s);plates=u.pl.map(p=>p&&{...p});platesRGB();winter=u.winter;
-  if(u.c&&civ){civApply(u.c);civTally();cities()}
-  [shiftT,shiftTarget,shiftLeft]=u.shift||[0,0,0];
-  events=u.ev;annals.length=Math.min(annals.length,u.an);renderEvents();census();spin();analyze(2);
+  load(u.s);
+  if(u.c&&civ){civApply(u.c);civTally()}
+  actions.length=Math.min(actions.length,u.acts);
+  events=u.ev;annals.length=Math.min(annals.length,u.an);renderEvents();census();analyze(2);
   $('undo').disabled=!undo.length;
   recolor();ui();drawTL();drawTree();dirty=true;
 }
@@ -63,14 +64,14 @@ function editDown(e){
   const v=screenVec(e);if(!v)return;
   const t=set.tool;
   if(!toolOk(t))return;
-  if(t==='rock'){asteroid(v);return}
-  if(t==='volcano'){pushUndo();eruption(cellOf(v[0],v[1],v[2]),true);return}
+  if(t==='rock'){asteroid(v);act('asteroid',{v});return}
+  if(t==='volcano'){const i=cellOf(v[0],v[1],v[2]);pushUndo();eruption(i,true);act('volcano',{i});return}
   if(t==='introduce'){introduce(v);return}
   pushUndo();
   const i=cellOf(v[0],v[1],v[2]);
-  edit={t,v,last:performance.now(),k:plate[i],axis:null,moved:0,start:v};
+  edit={t,v,last:performance.now(),k:plate[i],axis:null,moved:0,start:v,steps:[],strokes:[]};
   cv.setPointerCapture(e.pointerId);
-  if(t!=='move'){brush(v,t==='raise'?1:-1);recolor();dirty=true}
+  if(t!=='move'){brush(v,t==='raise'?1:-1);edit.strokes.push(v);recolor();dirty=true}
 }
 function editMove(e){
   if(!edit)return;
@@ -79,27 +80,33 @@ function editMove(e){
     const d=Math.min(1,edit.v[0]*v[0]+edit.v[1]*v[1]+edit.v[2]*v[2]),ang=Math.acos(d);
     if(ang<CELL*0.9)return;
     const a=norm(cross(edit.v,v));
-    movePlate(edit.k,a,ang);edit.axis=a;edit.moved+=ang;edit.v=v;
+    movePlate(edit.k,a,ang);edit.steps.push([a,ang]);edit.axis=a;edit.moved+=ang;edit.v=v;
     recolor();dirty=true;
   }else{
     const now=performance.now();if(now-edit.last<40)return;edit.last=now;
-    brush(v,edit.t==='raise'?1:-1);recolor();dirty=true;
+    brush(v,edit.t==='raise'?1:-1);edit.strokes.push(v);recolor();dirty=true;
   }
 }
-function editUp(){
-  if(!edit)return;
-  const t=edit.t;
-  if(t==='move'){
-    if(edit.axis&&plates[edit.k]){
-      const p=plates[edit.k];p.ax=edit.axis[0];p.ay=edit.axis[1];p.az=edit.axis[2];p.spd=0.7;
-      const cont=(()=>{let c=0,n=0;for(let i=0;i<N;i++)if(plate[i]===edit.k){n++;if(cc[i])c++}return c>n*0.15})();
-      editEv(`You push ${cont?'a continent':'an ocean plate'} ${fmt(edit.moved*6371)} km. It keeps drifting that way`);
-    }else undo.pop();
-  }else editEv(`You ${t==='raise'?'raise new land':'sink land beneath the sea'} ${placeName(edit.start)}`);
-  edit=null;
+// the end of a drag, shared by the live tool and by replays of the action log
+function finishMove(k,axis,moved){
+  const p=plates[k];p.ax=axis[0];p.ay=axis[1];p.az=axis[2];p.spd=0.7;
+  const cont=(()=>{let c=0,n=0;for(let i=0;i<N;i++)if(plate[i]===k){n++;if(cc[i])c++}return c>n*0.15})();
+  editEv(`You push ${cont?'a continent':'an ocean plate'} ${fmt(moved*6371)} km. It keeps drifting that way`);
+  afterEdit();
+}
+function finishBrush(t,start){editEv(`You ${t==='raise'?'raise new land':'sink land beneath the sea'} ${placeName(start)}`);afterEdit()}
+function afterEdit(){
   for(let i=0;i<N;i++)LGP[i]=Math.log10(Math.max(20,rain[i]*12000));
   spin();census();analyze(2);recolor();ui();drawTL();dirty=true;
   $('undo').disabled=!undo.length;
+}
+function editUp(){
+  if(!edit)return;
+  const E=edit;edit=null;
+  if(E.t==='move'){
+    if(E.axis&&plates[E.k]){finishMove(E.k,E.axis,E.moved);act('move',{k:E.k,steps:E.steps,axis:E.axis,moved:E.moved})}
+    else{undo.pop();afterEdit()}
+  }else{finishBrush(E.t,E.start);act('brush',{t:E.t,strokes:E.strokes})}
 }
 function drawImpact(){
   if(!impactFx)return;

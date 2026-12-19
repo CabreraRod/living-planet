@@ -51,7 +51,7 @@ function spaceTick(){ // every 250 years
     if(t.done||civ.year<t.arrive)continue;t.done=1;const st=s.stars[t.to];st.seen=1;
     if(t.kind==='probe')ev(`The probe reaches ${st.name}: ${st.kind} with ${st.planets} planets${st.life?`, and ${st.life} on one of them`:''}`);
     if(t.kind==='reply'){
-      const mood=rng();st.met=1;achieve('contact');
+      const mood=rngP();st.met=1;achieve('contact');
       ev((mood<0.5?`An answer from ${st.name}: the ${st.aname} share their knowledge, and ideas flood across ${wname}`
         :mood<0.8?`The ${st.aname} answer warily, then fall silent`:`The ${st.aname} answer with a warning: stay away`),[t.why]);
       if(mood<0.5)for(let k=1;k<cults.length;k++)if(cults[k].died===null)cults[k].tp+=0.8;

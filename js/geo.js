@@ -1,16 +1,18 @@
 // Living planet: a new world, and plate tectonics
 /* ---------- new world ---------- */
 function newPlanet(s){
-  seed=s>>>0;rng=mulberry(seed);nseed=Math.imul(seed,2654435761)|0;wname=nameOf(seed);
+  seed=s>>>0;seedStreams(seed);tick=0;actions=[];replayable=true;
+  // the world remembers the settings it was born with: they are part of its seed
+  startSet={};for(const k of SIMSET)startSet[k]=set[k];nseed=Math.imul(seed,2654435761)|0;wname=nameOf(seed);
   // leftovers from the previous world must not leak into this one, or the same seed would grow a different history
-  curKey='';grow=0;col.fill(0);winter=0;cloudShift=0;
+  curKey='';grow=0;col.fill(0);winter=0;cloudShift=0;mon={init:false,cur:-1e9,rain:-1e9,forest:-1e9};
   Object.assign(nar,{tension:0,last:0,lastY:0,peak:0,peakE:null,beats:0});cs.winter=cs.shift=null;cs.recent=[];
   time=0;fb=0;events=[];hist=[];spark=[];flags={};lastCell=-1;
   undo=[];winter=0;civ=null;cults=[null];HP.fill(0);CUL.fill(0);CITY.clear();selCul=0;if(set.layer==='people')set.layer='terrain';set.tree='species';
   shiftT=shiftTarget=shiftLeft=0;ruins=[null];past=[];annals=[];ach={};RU.fill(0);renderCh();
   for(const [O,P] of grids()){O.fill(0);P.fill(0)}sp=[null];alive=0;aliveK=[0,0,0,0,0,0];deaths=[];sel=0;
-  const np=8+Math.floor(rng()*4),seeds=[];plates=[];
-  for(let k=0;k<np;k++){seeds.push(randUnit());const p=mkPlate();p.cont=rng()-0.5;plates.push(p)}
+  const np=8+Math.floor(rngT()*4),seeds=[];plates=[];
+  for(let k=0;k<np;k++){seeds.push(randUnit());const p=mkPlate();p.cont=rngT()-0.5;plates.push(p)}
   const v=new Float32Array(N);
   for(let i=0;i<N;i++){
     const x=PX[i],y=PY[i],z=PZ[i];
@@ -25,10 +27,10 @@ function newPlanet(s){
     if(v[i]>t){cc[i]=1;elev[i]=-400+Math.pow((v[i]-t)/(vmax-t),0.9)*3800;age[i]=0}
     else{cc[i]=0;age[i]=10+(t-v[i])/(t-vmin)*140;elev[i]=depth(age[i])}
   }
-  hotspots=[];for(let k=0;k<3;k++)hotspots.push(Math.floor(rng()*N*0.7+N*0.15));
-  nextSplit=150+rng()*150;M.fill(0.5);rain.fill(0.1);
+  hotspots=[];for(let k=0;k<3;k++)hotspots.push(Math.floor(rngT()*N*0.7+N*0.15));
+  nextSplit=150+rngT()*150;M.fill(0.5);rain.fill(0.1);
   platesRGB();spin();analyze(true);
-  startDetail();
+  if(!quiet)startDetail();
   ev(`${wname} forms. Its crust cools into ${np} plates`);
   seedLife();
   hist.push(snap());spark.push(sparkPt());
@@ -89,8 +91,8 @@ function resample(){
   }
   for(let i=0;i<N;i++){
     const n=cN[i];
-    if(n===0){nPlate[i]=plate[i];nElev[i]=-2300;nCc[i]=0;nAge[i]=0;nOcc[i]=0;nPop[i]=0;nGOcc[i]=0;nGPop[i]=0;nCOcc[i]=0;nCPop[i]=0;nRU[i]=0;continue}
-    const q=cS[i];nRU[i]=RU[q];nOcc[i]=occ[q];nPop[i]=pop[q];nGOcc[i]=gOcc[q];nGPop[i]=gPop[q];nCOcc[i]=cOcc[q];nCPop[i]=cPop[q]; // life rides on its crust
+    if(n===0){nPlate[i]=plate[i];nElev[i]=-2300;nCc[i]=0;nAge[i]=0;nOcc[i]=0;nPop[i]=0;nGOcc[i]=0;nGPop[i]=0;nCOcc[i]=0;nCPop[i]=0;nRU[i]=0;nRB[i]=rain[i];nFB[i]=0;continue}
+    const q=cS[i];nRU[i]=RU[q];nRB[i]=RB[q];nFB[i]=FB[q];nOcc[i]=occ[q];nPop[i]=pop[q];nGOcc[i]=gOcc[q];nGPop[i]=gPop[q];nCOcc[i]=cOcc[q];nCPop[i]=cPop[q]; // life rides on its crust
     let e=cE[i],c=cC[i];
     if(n>1){
       if(c&&cLC[i]){e+=260+0.25*Math.max(0,cLE[i]);col[cK[i]]++;col[cLK[i]]++}
@@ -101,7 +103,7 @@ function resample(){
     nPlate[i]=cK[i];nElev[i]=e;nCc[i]=c;nAge[i]=age[cS[i]];
   }
   let t;t=elev;elev=nElev;nElev=t;t=plate;plate=nPlate;nPlate=t;t=cc;cc=nCc;nCc=t;t=age;age=nAge;nAge=t;
-  t=occ;occ=nOcc;nOcc=t;t=pop;pop=nPop;nPop=t;t=gOcc;gOcc=nGOcc;nGOcc=t;t=gPop;gPop=nGPop;nGPop=t;t=cOcc;cOcc=nCOcc;nCOcc=t;t=cPop;cPop=nCPop;nCPop=t;t=RU;RU=nRU;nRU=t;
+  t=occ;occ=nOcc;nOcc=t;t=pop;pop=nPop;nPop=t;t=gOcc;gOcc=nGOcc;nGOcc=t;t=gPop;gPop=nGPop;nGPop=t;t=cOcc;cOcc=nCOcc;nCOcc=t;t=cPop;cPop=nCPop;nCPop=t;t=RU;RU=nRU;nRU=t;t=RB;RB=nRB;nRB=t;t=FB;FB=nFB;nFB=t;
 }
 function surface(){
   const L=set.sea;
@@ -112,7 +114,7 @@ function surface(){
     if(c){v=e+(e>L?0.07:0.03)*(av-e)-(e<0?0.015:0.004)*(e-350);if(e>4500)v-=(e-4500)*0.03}
     else{
       age[i]+=1;v=e+0.04*(depth(age[i])-e)+0.06*(av-e);
-      if(grow>0&&4-n>=2&&rng()<grow){cc[i]=1;v=Math.max(v,-150)} // sediment and arcs accrete onto margins
+      if(grow>0&&4-n>=2&&rngT()<grow){cc[i]=1;v=Math.max(v,-150)} // sediment and arcs accrete onto margins
     }
     TMP[i]=v;
   }
@@ -133,7 +135,7 @@ function plateMaint(){
     const p=plates[k];if(!p||!p.alive){col[k]=0;continue}
     if(col[k]>20){
       p.spd*=0.5;
-      if(p.spd<0.1){const a=randUnit();p.ax=a[0];p.ay=a[1];p.az=a[2];p.spd=0.15+rng()*0.35}
+      if(p.spd<0.1){const a=randUnit();p.ax=a[0];p.ay=a[1];p.az=a[2];p.spd=0.15+rngT()*0.35}
       if(time-(flags.col||-99)>80){flags.col=time;ev('Two continents collide and a mountain belt rises')}
     }
     col[k]=0;
@@ -169,8 +171,8 @@ function split(){
   const c=norm([cx,cy,cz]),n=norm(cross(c,randUnit()));
   let id=plates.findIndex(p=>!p||!p.alive);
   if(id<0){if(plates.length>=MAXP)return;id=plates.length;plates.push(null)}
-  plates[id]=mkPlate(cross(c,n),0.25+rng()*0.4);
-  const old=plates[big],oa=norm(cross(n,c));old.ax=oa[0];old.ay=oa[1];old.az=oa[2];old.spd=0.2+rng()*0.35;
+  plates[id]=mkPlate(cross(c,n),0.25+rngT()*0.4);
+  const old=plates[big],oa=norm(cross(n,c));old.ax=oa[0];old.ay=oa[1];old.az=oa[2];old.spd=0.2+rngT()*0.35;
   let cont=0,tot=0;
   for(let i=0;i<N;i++){
     if(plate[i]!==big)continue;
@@ -179,6 +181,6 @@ function split(){
     tot++;if(cc[i])cont++;
     if(Math.abs(d)<0.035&&cc[i])elev[i]-=700;
   }
-  nextSplit=time+140+rng()*200;platesRGB();
+  nextSplit=time+140+rngT()*200;platesRGB();
   ev(cont>tot*0.3?'A rift tears a continent apart. A new ocean will open':'A spreading ridge splits an ocean plate in two');
 }

@@ -6,18 +6,18 @@ const KW=['plant','grazer','predator','plankton','sea animal','sea predator'];
 const pk=(a,b)=>a<b?a*65536+b:b*65536+a;
 const cellVec=i=>[PX[i],PY[i],PZ[i]];
 const capit=s=>s[0].toUpperCase()+s.slice(1);
-function rndCell(land){for(let k=0;k<500;k++){const i=(rng()*N)|0;if(!land||elev[i]>set.sea)return i}return(rng()*N)|0}
+function rndCell(land){for(let k=0;k<500;k++){const i=(rngN()*N)|0;if(!land||elev[i]>set.sea)return i}return(rngN()*N)|0}
 function within(v,cosr,f){for(let i=0;i<N;i++){if(PX[i]*v[0]+PY[i]*v[1]+PZ[i]*v[2]>cosr)f(i)}}
 // whole species are lost in a catastrophe: animals and rare species most of all
-function cull(pAnimal,pPlant,thin){
+function cull(pAnimal,pPlant,thin,r){
   census();
   const DIE=new Uint8Array(sp.length);
   for(let id=1;id<sp.length;id++){
     const q=sp[id];if(q.died!==null)continue;
     const base=q.kind===0||q.kind===3?pPlant:pAnimal,range=SCNT[id]<150?1.3:SCNT[id]<800?1:0.6;
-    if(rng()<base*range)DIE[id]=1;
+    if(r()<base*range)DIE[id]=1;
   }
-  grids().forEach(([O,P],k)=>{const die=(k===0||k===3?0.6:1)*thin;for(let i=0;i<N;i++)if(O[i]){if(DIE[O[i]]||rng()<die){O[i]=0;P[i]=0}else P[i]*=0.6}});
+  grids().forEach(([O,P],k)=>{const die=(k===0||k===3?0.6:1)*thin;for(let i=0;i<N;i++)if(O[i]){if(DIE[O[i]]||r()<die){O[i]=0;P[i]=0}else P[i]*=0.6}});
 }
 // peoples near a disaster remember it; memories can turn into legends and faiths
 function rememberNear(v,cosr,k,place){
@@ -34,6 +34,7 @@ function ruinCity(i,why){
   return ru;
 }
 function asteroid(v,natural){
+  if(natural&&blocked('rock'))return;
   if(!natural)pushUndo();
   const rad=0.05,kill=0.22,place=placeName(v);
   const mems=civ?rememberNear(v,Math.cos(kill*2),'rock',place):[],lost=[];if(civ)within(v,Math.cos(kill),i=>{if(HP[i]>=30){const r=ruinCity(i,'');if(r)lost.push(r)}});
@@ -45,23 +46,24 @@ function asteroid(v,natural){
     else if(ang<rad*1.6)elev[i]+=500*(1-(ang-rad)/(rad*0.6));
   }
   // dust darkens the sky everywhere: whole species are lost and survivors thin out
-  cull(0.6,0.3,0.5);
+  cull(0.6,0.3,0.5,fx('rock'));
   if(civ)for(let i=0;i<N;i++)HP[i]*=0.6;
   winter=16;impactFx={v,t0:performance.now()};
   const t=natural?`An asteroid strikes ${place}. Dust darkens the sky`:`You strike ${wname} with an asteroid ${place}. Dust darkens the sky`;
-  const e=natural?ev(t):editEv(t);cs.winter=cz(e);noteDisaster(e,8);
+  const e=natural?ev(t):editEv(t);if(natural)e.k='rock';cs.winter=cz(e);noteDisaster(e,8);
   for(const m of mems){m.e=cz(e);blame(m.who,e)}for(const r of lost)r.e=cz(e);
   census();if(civ)civTally();analyze(2);recolor();ui();drawTL();dirty=true;
 }
 function volcanoSite(nearPeople){
   for(let k=0;k<600;k++){
-    const i=rng()<0.3?hotspots[(rng()*hotspots.length)|0]:(rng()*N)|0,o=i*4;
+    const i=rngN()<0.3?hotspots[(rngN()*hotspots.length)|0]:(rngN()*N)|0,o=i*4;
     if(nearPeople&&civ&&k<500&&!CUL[i])continue;
     if(elev[i]>set.sea-500&&(plate[NB[o]]!==plate[i]||plate[NB[o+2]]!==plate[i]||hotspots.includes(i)))return i;
   }
   return rndCell(true);
 }
 function eruption(i,byYou){
+  if(!byYou&&blocked('volcano'))return;
   const v=cellVec(i),L=set.sea,place=placeName(v);
   const mems=civ?rememberNear(v,Math.cos(0.3),'volcano',place):[],lost=[];if(civ)within(v,Math.cos(0.1),j=>{if(HP[j]>=30){const r=ruinCity(j,'');if(r)lost.push(r)}});
   within(v,Math.cos(0.13),j=>{
@@ -70,30 +72,24 @@ function eruption(i,byYou){
     for(const [O,P] of grids()){O[j]=0;P[j]=0}if(civ){HP[j]=0;CUL[j]=0}
   });
   // flood basalts poison the air for a while
-  cull(0.15,0.07,0.15);winter=Math.max(winter,7);
+  cull(0.15,0.07,0.15,fx('volc'));winter=Math.max(winter,7);
   const t=`${byYou?'You awaken a':'A'} supervolcano ${byYou?'':'erupts '}${place}. Ash and gas darken the sky`;
-  const e=byYou?editEv(t):ev(t);cs.winter=cz(e);noteDisaster(e,5);
+  const e=byYou?editEv(t):ev(t);if(!byYou)e.k='volcano';cs.winter=cz(e);noteDisaster(e,5);
   for(const m of mems){m.e=cz(e);blame(m.who,e)}for(const r of lost)r.e=cz(e);
   census();if(civ)civTally();analyze(2);recolor();ui();dirty=true;
 }
 function climateShift(sign,mag,len,byYou,text){
+  if(!byYou&&blocked('shift'))return;
   shiftTarget=sign*mag;shiftLeft=len;
   const t=text?text:byYou?(sign<0?'You plunge the world into an ice age':'You heat the world into a hothouse')
     :civ?(sign<0?'Volcanic haze brings centuries of cold':'A long age of heat and drought begins')
     :(sign<0?'The world cools into an icehouse, and glaciers spread':'Volcanic gases and restless seas warm the world: a hothouse age begins');
-  const e=byYou?editEv(t):ev(t);cs.shift=cz(e);if(mag>2.5)tense(sign<0?4:3,e);
+  const e=byYou?editEv(t):ev(t);if(!byYou)e.k='shift';cs.shift=cz(e);if(mag>2.5)tense(sign<0?4:3,e);
   if(civ)for(let k=1;k<cults.length;k++)if(cults[k].died===null)blame(k,e);
 }
 function climateTick(){
   shiftT+=(shiftTarget-shiftT)*0.15;
   if(shiftLeft>0&&--shiftLeft===0){shiftTarget=0;ev('The climate settles back',[cs.shift]);cs.shift=null}
-}
-function randomDeep(){
-  if(set.random===false)return;
-  const r=rng();
-  if(r<0.002)asteroid(cellVec((rng()*N)|0),true);
-  else if(r<0.007)eruption(volcanoSite(false),false);
-  else if(r<0.011&&!shiftLeft)climateShift(rng()<0.5?-1:1,3+rng()*5,20+((rng()*40)|0),false);
 }
 
 /* ---------- peoples: faith, rule, war and peace, famine, collapse, ruins, discovery ---------- */
@@ -108,7 +104,7 @@ function foundFaith(c){
   else{
     const h=cu.home;let coast=false;for(let d=0;d<4;d++)if(elev[NB[h*4+d]]<=L)coast=true;
     const beast=gOcc[h]||cOcc[h];
-    if(beast&&rng()<0.5)god=`the sacred ${KW[sp[beast].kind]} ${nm(beast)}`;
+    if(beast&&rngP()<0.5)god=`the sacred ${KW[sp[beast].kind]} ${nm(beast)}`;
     else if(coast)god='the mother of the sea';
     else if(elev[h]-L>1800)god='the spirits of the high peaks';
     else if(T[h]>22)god='the sun';
@@ -132,7 +128,7 @@ function politics(){
     if(cu.lvl>=1&&!cu.faith&&cu.pop>20)foundFaith(k);
     if(cu.faith&&cu.faith.from&&!cu.faith.told&&cu.pop>=200){cu.faith.told=1;ev(`A schism: ${cname(k)} break with the ${cu.faith.from} faith and found the ${cu.faith.name} faith`)}
     // revolutions once ideas spread by print
-    if(cu.lvl>=7&&!cu.rev&&(cu.gov==='kingdom'||cu.gov==='empire')&&rng()<0.12+(cu.hurt?0.2:0)){
+    if(cu.lvl>=7&&!cu.rev&&(cu.gov==='kingdom'||cu.gov==='empire')&&rngP()<0.12+(cu.hurt?0.2:0)){
       cu.rev=1;if(cu.pop>=100){const e=ev(`Revolution: ${cname(k)} overthrow their rulers and declare a republic`,[...blamesOf(k,500).slice(-1),'printing spreading new ideas']);tense(2,e);blame(k,e)}
     }
     const g=govOf(cu);
@@ -144,7 +140,7 @@ function politics(){
     cu.hurt=0;
     // legends: old disasters become myth
     for(const m of cu.mem||[]){
-      if(m.leg||civ.year-m.y<800||rng()>0.25)continue;
+      if(m.leg||civ.year-m.y<800||rngP()>0.25)continue;
       m.leg=1;civ.told=civ.told||{};if(cu.pop<100||civ.told[m.k+m.p]||(m.k==='ruin'&&(civ.told.ruins||0)>=3))continue;civ.told[m.k+m.p]=1;if(m.k==='ruin')civ.told.ruins=(civ.told.ruins||0)+1;
       const t=m.k==='rock'?`the fall of the burning star ${m.p} has become legend among ${cname(k)}: they say a god struck the earth`
         :m.k==='volcano'?`the fire mountain ${m.p} lives on in the legends of ${cname(k)} as the anger of the gods`
@@ -161,16 +157,16 @@ function diplomacy(){
     const a=Math.floor(k/65536),b=k%65536,A=cults[a],B=cults[b];
     if(!A||!B||A.died!==null||B.died!==null)continue;
     let r=R[k]??0;
-    r+=(rng()-0.5)*0.35-0.04+(A.faith&&B.faith&&A.faith.name===B.faith.name?0.09:0)+(routes.has(k)?0.08:0)-(Math.abs(A.lvl-B.lvl)>=3?0.06:0);
+    r+=(rngP()-0.5)*0.35-0.04+(A.faith&&B.faith&&A.faith.name===B.faith.name?0.09:0)+(routes.has(k)?0.08:0)-(Math.abs(A.lvl-B.lvl)>=3?0.06:0);
     r=Math.max(-1,Math.min(1,r));R[k]=r;
     const big=A.pop>=100&&B.pop>=100;
-    if(!Wr[k]&&r<-0.55&&A.lvl>=1&&B.lvl>=1){
+    if(!Wr[k]&&r<-0.55&&A.lvl>=1&&B.lvl>=1&&!blocked('war',k)){
       Wr[k]=civ.year;civ.wars++;A.wars=(A.wars||0)+1;B.wars=(B.wars||0)+1;
       const why=[];if(civ.discord&&civ.discord[k])why.push(civ.discord[k]);
       if(A.lead>civ.year||B.lead>civ.year)why.push(`the ambitions of a conqueror among the ${(A.lead>civ.year?A:B).name}`);
       why.push(A.faith&&B.faith&&A.faith.name!==B.faith.name?`rival faiths, the ${A.faith.name} and the ${B.faith.name}`:'rivalry along their border');
-      if(big){const e=say(`War breaks out between ${cname(a)} and ${cname(b)}`,why);if(e){tense(1.5,e);blame(a,e);blame(b,e)}}
-    }else if(Wr[k]&&(r>-0.1||rng()<0.12)){
+      if(big){const e=say(`War breaks out between ${cname(a)} and ${cname(b)}`,why);if(e){e.k='war';e.key=k;tense(1.5,e);blame(a,e);blame(b,e)}}
+    }else if(Wr[k]&&(r>-0.1||rngP()<0.12)){
       const yrs=civ.year-Wr[k];delete Wr[k];R[k]=Math.max(r,0);
       if(big&&yrs>=50)say(`${Cname(a)} and ${cname(b)} make peace after ${fmt(yrs)} years of war`,civ.peaceBy&&civ.peaceBy[k]?[civ.peaceBy[k]]:['exhaustion after long years of war']);
     }
@@ -179,18 +175,23 @@ function diplomacy(){
   }
   civ.warSet=new Set(Object.keys(Wr).map(Number));
 }
-// a drought fails the harvests across one people's lands (and sometimes their neighbours')
-function famine(){
-  const cand=[];let tot=0;
-  for(let k=1;k<cults.length;k++){const cu=cults[k];if(cu.died===null&&cu.lvl>=1&&cu.pop>200){cand.push(k);tot+=cu.pop}}
-  if(!cand.length)return;
-  let x=rng()*tot,c=cand[0];for(const k of cand){x-=cults[k].pop;if(x<=0){c=k;break}}
-  const adj=new Set();for(const k of civ.pairs){const a=Math.floor(k/65536),b=k%65536;if(a===c&&rng()<0.4)adj.add(b);if(b===c&&rng()<0.4)adj.add(a)}
+// famine comes only from drought: it strikes the people whose rains have fallen furthest below normal
+function famine(c0,rainE){
+  if(blocked('famine'))return;
+  const R=fx('famine');let c=c0||0;
+  if(!c){
+    const r=new Float64Array(cults.length),b=new Float64Array(cults.length);
+    for(let i=0;i<N;i++){const k=CUL[i];if(k){r[k]+=rain[i];b[k]+=RB[i]}}
+    let wv=0.9;for(let k=1;k<cults.length;k++){const cu=cults[k];if(cu.died!==null||cu.pop<200||b[k]<=0)continue;const v=r[k]/b[k];if(v<wv){wv=v;c=k}}
+    if(!c)return; // no people is short of rain: no famine
+  }
+  const adj=new Set();for(const k of civ.pairs){const a=Math.floor(k/65536),b=k%65536;if(a===c&&R()<0.4)adj.add(b);if(b===c&&R()<0.4)adj.add(a)}
   const hit=new Set([c,...adj]),name=`the great famine of the ${cults[c].name}`;let lost=0;
-  for(let i=0;i<N;i++)if(CUL[i]&&hit.has(CUL[i])){const f=0.7+rng()*0.15;lost+=HP[i]*(1-f);HP[i]*=f}
-  const ms=[];for(const k of hit){const cu=cults[k];cu.hurt=1;cu.mem=cu.mem||[];const m={k:'famine',p:name,y:civ.year};cu.mem.push(m);ms.push(m);if(cu.mem.length>6)cu.mem.shift()}
-  const why=cs.shift&&shiftT>0.5?[cs.shift]:['years of failed rains'];
+  for(let i=0;i<N;i++)if(CUL[i]&&hit.has(CUL[i])){const f=0.7+R()*0.15;lost+=HP[i]*(1-f);HP[i]*=f}
+  const ms=[];for(const k of hit){const cu=cults[k];cu.hurt=1;cu.famAt=civ.year;cu.mem=cu.mem||[];const m={k:'famine',p:name,y:civ.year};cu.mem.push(m);ms.push(m);if(cu.mem.length>6)cu.mem.shift()}
+  const why=rainE?[rainE]:cs.rain&&recentEv(cs.rain,1e9)?[cs.rain]:cs.shift?[cs.shift]:['rains far below normal'];
   const fe=ev(`Years of drought bring famine to ${cname(c)}${hit.size>1?` and ${hit.size-1} neighbouring ${hit.size>2?'peoples':'people'}`:''}: ${fmtPop(lost)} perish`,why);
+  fe.k='famine';
   for(const m of ms)m.e=cz(fe);for(const k of hit)blame(k,fe);noteDisaster(fe,3);
 }
 // a people breaks into n pieces around random seeds
@@ -198,7 +199,7 @@ function breakApart(k,n){
   const cells=[];for(let i=0;i<N;i++)if(CUL[i]===k)cells.push(i);
   if(cells.length<n*3)return 0;
   CLAB.fill(0);let qh=0,qt=0;const ids=[k];
-  for(let s=0;s<n;s++){const i=cells[(rng()*cells.length)|0];if(CLAB[i])continue;const id=s?newCulture(k,driftLang(cults[k].lang),i):k;ids.push(id);CLAB[i]=id;Q[qt++]=i}
+  for(let s=0;s<n;s++){const i=cells[(rngP()*cells.length)|0];if(CLAB[i])continue;const id=s?newCulture(k,driftLang(cults[k].lang),i):k;ids.push(id);CLAB[i]=id;Q[qt++]=i}
   while(qh<qt){const j=Q[qh++];for(let d=0;d<4;d++){const x=NB[j*4+d];if(CUL[x]===k&&!CLAB[x]){CLAB[x]=CLAB[j];Q[qt++]=x}}}
   for(const i of cells)if(CLAB[i])CUL[i]=CLAB[i];
   return ids.length-2;
@@ -207,12 +208,12 @@ function collapses(){
   for(let k=1;k<cults.length;k++){
     const cu=cults[k];if(cu.died!==null)continue;
     if(cu.pop>(cu.peak||0))cu.peak=cu.pop;
-    const calm=civ.year-(cu.fellAt??-9999)<1500,fell=!calm&&cu.ph>800&&cu.pop<0.5*cu.ph,decline=!calm&&cu.gov==='empire'&&rng()<0.04;
+    const calm=civ.year-(cu.fellAt??-9999)<1500,fell=!calm&&cu.ph>800&&cu.pop<0.5*cu.ph,decline=!calm&&cu.gov==='empire'&&rngP()<0.04;
     cu.ph=cu.pop;
     if(!fell&&!decline)continue;
     cu.fellAt=civ.year;
     for(let i=0;i<N;i++)if(CUL[i]===k)HP[i]*=fell?0.7:0.85;
-    const parts=breakApart(k,2+((rng()*3)|0));
+    const parts=breakApart(k,2+((rngP()*3)|0));
     if(parts>0&&cu.peak>=200){const e=ev(decline?`The ${cu.name} empire fractures into ${parts+1} rival peoples`:`The ${cu.name} civilisation collapses and splits into ${parts+1} peoples`,decline?[...blamesOf(k,800).slice(-2),'an empire grown too large to hold together']:blamesOf(k,600).slice(-3));tense(4,e)}
   }
 }
@@ -230,7 +231,7 @@ function discoveries(){
   for(let i=0;i<N&&found<2;i++){
     const r=RU[i];if(!r||!CUL[i])continue;
     const ru=ruins[r],cu=cults[CUL[i]];
-    if(ru.fa===civ.start||cu.lvl<(elev[i]>L?5:9)||rng()>0.2)continue;
+    if(ru.fa===civ.start||cu.lvl<(elev[i]>L?5:9)||rngP()>0.2)continue;
     ru.fa=civ.start;found++;
     cu.mem=cu.mem||[];cu.mem.push({k:'ruin',p:ru.name,y:civ.year});
     const rwhy=ru.e?[ru.e]:[`the end of the age of the ${ru.people}`];
@@ -239,22 +240,14 @@ function discoveries(){
   }
   // naturalists find fossils of creatures long gone
   let best=0;for(let k=1;k<cults.length;k++){const cu=cults[k];if(cu.died===null&&cu.lvl>=7&&(!best||cu.pop>cults[best].pop))best=k}
-  if(best&&(civ.fos||0)<15&&rng()<0.35){
+  if(best&&(civ.fos||0)<15&&rngP()<0.35){
     const c=[];for(let id=1;id<sp.length;id++){const s=sp[id];if(s.died!==null&&s.kind!==3&&!s.fos&&s.died<civ.start)c.push(id)}
-    if(c.length){const id=c[(rng()*c.length)|0],s=sp[id];s.fos=1;civ.fos=(civ.fos||0)+1;
+    if(c.length){const id=c[(rngP()*c.length)|0],s=sp[id];s.fos=1;civ.fos=(civ.fos||0)+1;
       ev(`Naturalists of ${cname(best)} describe fossils of ${nm(id)}, a ${KW[s.kind]} that died out ${fmt(civ.start-s.died)} million years before people`)}
   }
 }
-function randomCiv(){
-  if(set.random===false)return;
-  const r=rng();
-  if(r<0.06)famine();
-  else if(r<0.075)eruption(volcanoSite(true),false);
-  else if(r<0.095&&!shiftLeft)climateShift(rng()<0.5?-1:1,2+rng()*2,40,false);
-  else if(r<0.0965)asteroid(cellVec((rng()*N)|0),true);
-}
 function civWorld(){ // every 250 years
-  politics();diplomacy();collapses();ruinWatch();discoveries();narrateCiv();spaceTick();
+  rainWatch();politics();diplomacy();collapses();ruinWatch();discoveries();narrateCiv();spaceTick();
 }
 // the age of people can end, and the world goes on: ruins ride the plates into deep time
 function endAge(reason){
@@ -286,14 +279,14 @@ function introduce(v){
   within(v,Math.cos(0.035),j=>{if(habitable(k,j)){O[j]=sel;P[j]=0.5;n++}});
   if(!n){undo.pop();return}
   s.died=null;
-  editEv(`You release ${nm(sel)} ${placeName(v)}`);
+  editEv(`You release ${nm(sel)} ${placeName(v)}`);act('introduce',{v,id:sel});
   census();recolor();ui();dirty=true;
 }
 function extinguish(){
   if(!sel||!sp[sel])return;
   pushUndo();
   const [O,P]=grids()[sp[sel].kind];for(let i=0;i<N;i++)if(O[i]===sel){O[i]=0;P[i]=0}
-  editEv(`You wipe out ${nm(sel)}`);
+  editEv(`You wipe out ${nm(sel)}`);act('extinct',{id:sel});
   census();recolor();ui();drawTree();showSel();dirty=true;
 }
 const TRAITS=[
@@ -319,7 +312,7 @@ function traitEditor(el){
   go.addEventListener('click',()=>{
     pushUndo();
     for(const [key] of TRAITS){const inp=$('g_'+key);if(!inp)continue;const v=+inp.value;g[key]=key==='p'?Math.log10(v):v}
-    setG(sel);editEv(`You reshape the traits of ${nm(sel)}`);recolor();showSel();dirty=true;
+    setG(sel);editEv(`You reshape the traits of ${nm(sel)}`);act('traits',{id:sel,g:JSON.parse(JSON.stringify(g))});recolor();showSel();dirty=true;
   });
   box.append(go);el.append(box);
 }
@@ -334,7 +327,7 @@ function influence(c,how){
   }
   const ee=how==='discord'?editEv(`You sow discord between ${cname(c)} and their neighbours`):how==='peace'?editEv(`You bring peace to ${cname(c)} and their neighbours`):null;
   if(ee)for(const k of civ.pairs){const a=Math.floor(k/65536),b=k%65536;if(a!==c&&b!==c)continue;if(how==='discord'){civ.discord=civ.discord||{};civ.discord[k]=cz(ee)}else{civ.peaceBy=civ.peaceBy||{};civ.peaceBy[k]=cz(ee)}}
-  diplomacy();showSel();
+  diplomacy();act('influence',{c,how});showSel();
 }
 
 /* ---------- challenges ---------- */
@@ -353,6 +346,7 @@ function achieve(id){
   const c=CH.find(x=>x[0]===id);ev(`Challenge complete: ${c[1]}`);renderCh();
 }
 function renderCh(){
+  if(quiet)return; // replays and experiments run without touching the page
   const ul=$('chal');if(!ul)return;ul.textContent='';
   for(const [id,t,d] of CH){
     const li=document.createElement('li');if(ach[id])li.className='done';
@@ -418,6 +412,7 @@ function chronicle(){
 }
 let chronAt=0,chronVis=false;
 function renderChron(force){
+  if(quiet)return; // replays and experiments run without touching the page
   const el=$('chron');if(!el||(!force&&(!chronVis||performance.now()-chronAt<1500)))return;
   chronAt=performance.now();$('cname').textContent=wname;
   el.textContent='';

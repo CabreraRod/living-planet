@@ -12,25 +12,25 @@ const VOW=['a','e','i','o','u','ai','ei','au','ou','ia'];
 const ENDS=['','n','r','s','l','m'];
 function newLang(){
   const c=[],v=[];
-  while(c.length<7){const x=pick(CONS);if(!c.includes(x))c.push(x)}
-  while(v.length<3){const x=pick(VOW);if(!v.includes(x))v.push(x)}
-  return{c,v,e:pick(ENDS)};
+  while(c.length<7){const x=pick(CONS,rngP);if(!c.includes(x))c.push(x)}
+  while(v.length<3){const x=pick(VOW,rngP);if(!v.includes(x))v.push(x)}
+  return{c,v,e:pick(ENDS,rngP)};
 }
 // languages drift: a sound or two changes, so daughter tongues stay recognisable
 function driftLang(l){
   const n={c:l.c.slice(),v:l.v.slice(),e:l.e};
-  if(rng()<0.8)n.c[(rng()*n.c.length)|0]=pick(CONS);
-  if(rng()<0.5)n.v[(rng()*n.v.length)|0]=pick(VOW);
-  if(rng()<0.3)n.e=pick(ENDS);
+  if(rngP()<0.8)n.c[(rngP()*n.c.length)|0]=pick(CONS,rngP);
+  if(rngP()<0.5)n.v[(rngP()*n.v.length)|0]=pick(VOW,rngP);
+  if(rngP()<0.3)n.e=pick(ENDS,rngP);
   return n;
 }
-function word(l,k){let s='';for(let i=0;i<k;i++)s+=pick(l.c)+pick(l.v);s+=l.e;return s[0].toUpperCase()+s.slice(1)}
+function word(l,k){let s='';for(let i=0;i<k;i++)s+=pick(l.c,rngP)+pick(l.v,rngP);s+=l.e;return s[0].toUpperCase()+s.slice(1)}
 // the same, from a separate generator: for display only, so looking at things never changes history
 function wordFx(l,k,r){const p=a=>a[(r()*a.length)|0];let s='';for(let i=0;i<k;i++)s+=p(l.c)+p(l.v);s+=l.e;return s[0].toUpperCase()+s.slice(1)}
 function newCulture(par,lang,i){
   const p=par?cults[par]:null,id=cults.length,lg=lang||newLang();
-  const faith=p&&p.faith?(rng()<0.2?{name:word(lg,2),god:p.faith.god,y:civ.year,from:p.faith.name}:{...p.faith}):null;
-  cults.push({id,par,born:civ.year,died:null,lang:lg,name:word(lg,2),hue:p?(p.hue+(rng()-0.5)*70+360)%360:rng()*360,tp:p?p.tp:0,lvl:p?p.lvl:0,pop:0,cells:0,home:i,
+  const faith=p&&p.faith?(rngP()<0.2?{name:word(lg,2),god:p.faith.god,y:civ.year,from:p.faith.name}:{...p.faith}):null;
+  cults.push({id,par,born:civ.year,died:null,lang:lg,name:word(lg,2),hue:p?(p.hue+(rngP()-0.5)*70+360)%360:rngP()*360,tp:p?p.tp:0,lvl:p?p.lvl:0,pop:0,cells:0,home:i,
     faith,mem:p&&p.mem?p.mem.map(m=>({...m})):[],gov:p?p.gov:'bands',govs:[],wars:0,peak:0,ph:0,rev:p?p.rev:0});
   return id;
 }
@@ -63,7 +63,7 @@ function startCiv(auto){
   for(let id=1;id<sp.length;id++){const s=sp[id];if(s.died===null&&(s.kind===1||s.kind===2)&&SCNT[id]>bc){bc=SCNT[id];best=id}}
   if(!best)return;
   undo=[];
-  const pre={snap:snap(),hist:hist.slice(),spark:spark.slice(),events:events.slice(),annals:annals.slice(),died:sp.map(s=>s&&s.died)};
+  const pre={snap:snap(),hist:hist.slice(),spark:spark.slice(),events:events.slice(),annals:annals.slice(),died:sp.map(s=>s&&s.died),an:actions.length};
   civ={start:time,year:0,sp:best,warm:0,emit:0,extinct:0,first:{},cities:[],routes:[],spark:[],hist:[],pre,pop:0,n:0,ncity:0,ms:0,rel:{},war:{},ally:{},wars:0,pairs:[],warSet:new Set(),pkc:{},fos:0};
   for(let i=0;i<N;i++)LGP[i]=Math.log10(Math.max(20,rain[i]*12000));
   landQuality();
@@ -72,7 +72,7 @@ function startCiv(auto){
   if(!c.length)for(let i=0;i<N;i++)if(O[i]===best&&T[i]>0)c.push(i);
   if(!c.length)for(let i=0;i<N;i++)if(elev[i]>set.sea&&T[i]>5)c.push(i);
   if(!c.length){civ=null;return}
-  const i=c[(rng()*c.length)|0];
+  const i=c[(rngP()*c.length)|0];
   cults=[null];HP.fill(0);CUL.fill(0);CITY.clear();selCul=0;
   const id=newCulture(0,null,i);
   CUL[i]=id;HP[i]=5;for(let d=0;d<4;d++){const j=NB[i*4+d];if(elev[j]>set.sea){CUL[j]=id;HP[j]=2}}
@@ -95,7 +95,7 @@ function civStep(){
     splitCultures();cities();civTally();analyze(false);checkEverywhere();renderChron();
     if(civ.pop===0){endAge('gone');return}
     civ.spark.push(civPt());
-    civ.hist.push(civSnap());if(civ.hist.length>40)civ.hist=civ.hist.filter((_,k)=>k%2===0||k===civ.hist.length-1);
+    civ.hist.push(civSnap());if(civ.hist.length>20)civ.hist=civ.hist.filter((_,k)=>k%2===0||k===civ.hist.length-1);
     drawTL();drawTree();
   }
 }
@@ -112,15 +112,15 @@ function people(){
     const press=Math.min(0.5,0.012*Math.sqrt(h));
     gPop[i]*=1-press;cPop[i]*=1-Math.min(0.6,press*1.3);
     if(lvl>=1){const f=Math.min(0.85,FQ[i]*h/(K+1)*1.5);if(pop[i]>1-f)pop[i]=Math.max(0.05,1-f)}
-    if(h>0.4*K||rng()<0.04)migrate(i,c,cu,h);
+    if(h>0.4*K||rngP()<0.04)migrate(i,c,cu,h);
   }
 }
 function migrate(i,c,cu,h){
-  const L=set.sea,dir=(rng()*4)|0;let j=NB[i*4+dir],voyage=false;
+  const L=set.sea,dir=(rngP()*4)|0;let j=NB[i*4+dir],voyage=false;
   if(elev[j]<=L){
     const reach=cu.lvl>=6?30:cu.lvl>=2?5:0;if(!reach)return;
     let k=0;while(k<reach&&elev[j]<=L){j=NB[j*4+dir];k++}
-    if(elev[j]<=L||rng()>0.3)return; // most voyages fail
+    if(elev[j]<=L||rngP()>0.3)return; // most voyages fail
     voyage=true;
   }
   if(T[j]<-10)return;
@@ -133,7 +133,7 @@ function migrate(i,c,cu,h){
     // conquest: numbers and know-how against the defenders
     const a=h*Math.pow(1+cu.lvl,1.5),b=HP[j]*Math.pow(1+cults[o].lvl,1.5),war=(civ.warSet&&civ.warSet.has(pk(c,o)))||cu.lead>civ.year;
     if(war){HP[j]*=0.985;HP[i]*=0.99}
-    if(a>(war?1.05:1.5)*b&&rng()<(war?0.35:0.15)){CUL[j]=c;HP[j]*=0.6}
+    if(a>(war?1.05:1.5)*b&&rngP()<(war?0.35:0.15)){CUL[j]=c;HP[j]*=0.6}
   }
 }
 function civTally(){
@@ -200,10 +200,10 @@ function splitCultures(){
   for(let i=0;i<N;i++){const t=to[CLAB[i]];if(t)CUL[i]=t}
   // large peoples break apart along their far edges
   for(let k=1;k<before;k++){
-    const cu=cults[k];if(cu.died!==null||cu.cells<100||n>=120||rng()>cu.cells/2500)continue;
+    const cu=cults[k];if(cu.died!==null||cu.cells<100||n>=120||rngP()>cu.cells/2500)continue;
     const cells=[];for(let i=0;i<N;i++)if(CUL[i]===k)cells.push(i);
     if(!cells.length)continue;
-    const id=newCulture(k,driftLang(cu.lang),cells[(rng()*cells.length)|0]),lim=cells.length/3;
+    const id=newCulture(k,driftLang(cu.lang),cells[(rngP()*cells.length)|0]),lim=cells.length/3;
     let qh=0,qt=0;Q[qt++]=cults[id].home;CUL[cults[id].home]=id;
     while(qh<qt&&qt<lim){const j=Q[qh++];for(let d=0;d<4;d++){const x=NB[j*4+d];if(CUL[x]===k&&qt<lim){CUL[x]=id;Q[qt++]=x}}}
     n++;
@@ -219,7 +219,7 @@ function cities(){
   cand.sort((a,b)=>HP[b]-HP[a]);
   civ.ncity=cand.length;
   const top=cand.slice(0,24);
-  civ.cities=top.map(i=>{if(!CITY.has(i))CITY.set(i,word(cults[CUL[i]].lang,2+(rng()<0.4?1:0)));return{i,name:CITY.get(i),c:CUL[i]}});
+  civ.cities=top.map(i=>{if(!CITY.has(i))CITY.set(i,word(cults[CUL[i]].lang,2+(rngP()<0.4?1:0)));return{i,name:CITY.get(i),c:CUL[i]}});
   if(top.length&&!civ.first.city){civ.first.city=1;ev(`${CITY.get(top[0])}, the first city, rises among ${cname(CUL[top[0]])}`)}
   // trade links nearby cities of peoples who can write; ocean-going ships reach much farther
   civ.routes=[];
@@ -235,7 +235,9 @@ function civPt(){return{y:civ.year,pop:civ.pop,n:civ.n,warm:civ.warm}}
 function civSnap(){
   return{year:civ.year,base:snap(),HP:HP.slice(),CUL:CUL.slice(),cults:JSON.parse(JSON.stringify(cults.map(c=>c&&{...c,rgb:undefined}))),
     warm:civ.warm,first:{...civ.first},extinct:civ.extinct,city:[...CITY],
-    pol:JSON.stringify({rel:civ.rel,war:civ.war,ally:civ.ally,wars:civ.wars,pkc:civ.pkc,fos:civ.fos,space:civ.space||null}),an:annals.length};
+    fq:FQ.slice(),fish:FISH.slice(),
+    pol:JSON.stringify({rel:civ.rel,war:civ.war,ally:civ.ally,wars:civ.wars,pkc:civ.pkc,fos:civ.fos,space:civ.space||null,cities:civ.cities,routes:civ.routes,pairs:civ.pairs,
+      n:civ.n,ms:civ.ms,pop:civ.pop,ncity:civ.ncity,emit:civ.emit,told:civ.told||{},discord:civ.discord||{},peaceBy:civ.peaceBy||{}}),an:annals.length};
 }
 // put a people-era snapshot back (shared by rewind and undo)
 function civApply(s){
@@ -244,28 +246,28 @@ function civApply(s){
   civ.year=s.year;civ.warm=s.warm;civ.first={...s.first};civ.extinct=s.extinct;
   Object.assign(civ,JSON.parse(s.pol));civ.warSet=new Set(Object.keys(civ.war).map(Number));
   CITY.clear();for(const [k,v] of s.city)CITY.set(k,v);
+  if(s.fq){FQ.set(s.fq);FISH.set(s.fish)}
 }
 function civRewind(s){
-  undo=[];winter=0;
-  load(s.base);civApply(s);
+  undo=[];
+  load(s.base);civApply(s);actions=actions.filter(a=>a.s<s.base.tick);
   civ.spark=civ.spark.filter(p=>p.y<=s.year);civ.hist=civ.hist.filter(h=>h.year<=s.year);
   events=events.filter(e=>e.y===undefined||e.y<=s.year);annals=annals.filter(e=>e.y===undefined||e.t!==civ.start||e.y<=s.year);
   if(selCul>=cults.length)selCul=0;
-  census();civTally();cities();
-  ev(`Rewound to year ${fmt(s.year)}. History branches from here`);
+  census();civTally();
+  ev(`Rewound to year ${fmt(s.year)}. Change something and history branches from here`);syncCtl();
   recolor();ui();drawTL();drawTree();showSel();dirty=true;
 }
 function backToDeep(){
   const p=civ&&civ.pre;if(!p)return;
-  undo=[];winter=0;
-  load(p.snap);
-  sp.forEach((s,k)=>{if(s){s.died=p.died[k]??null;delete s.cdy}});
+  undo=[];
+  load(p.snap);actions.length=Math.min(actions.length,p.an);
   hist=p.hist;spark=p.spark;events=p.events;annals=p.annals||annals.filter(e=>e.y===undefined);
   civ=null;cults=[null];HP.fill(0);CUL.fill(0);CITY.clear();selCul=0;
-  flags.nociv=1;
+  flags.nociv=1;act('nociv',{});
   if(set.layer==='people')set.layer='terrain';
   if(set.tree==='lang')set.tree='species';
-  census();spin();analyze(true);
+  census();analyze(2);
   ev('Back in deep time, before people. Evolution carries on');
   syncCtl();recolor();ui();drawTL();drawTree();showSel();dirty=true;
 }

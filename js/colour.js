@@ -29,6 +29,7 @@ function lk(v,min,max){let k=((v-min)/(max-min)*255)|0;return(k<0?0:k>255?255:k)
 // every cell gets two colours, as if it were land and as if it were sea, so the renderer
 // can draw a detailed coastline through the middle of a cell
 function recolor(){
+  if(quiet)return; // replays and experiments run without touching the page
   const L=set.sea,lay=set.layer;
   for(let i=0;i<N;i++){CLD[i]=Math.min(1,rain[i]*12000/2600);LANDF[i]=elev[i]>L?1:0}
   // only cells within two of a coast ever need both colours

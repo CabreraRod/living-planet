@@ -2,6 +2,7 @@
 /* ---------- UI text ---------- */
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 function ui(){
+  if(quiet)return; // replays and experiments run without touching the page
   if(civ){$('time').textContent=`Year ${fmt(civ.year)}`;$('unit').textContent=`since the first people, ${fmt(civ.start)} million years after ${wname} formed`}
   else if(time<1000){$('time').textContent=fmt(time);$('unit').textContent='million years'}
   else{$('time').textContent=(time/1000).toFixed(2);$('unit').textContent='billion years'}
@@ -29,6 +30,7 @@ function ui(){
   if(lastCell>=0)inspect(lastCell);
 }
 function syncCtl(){
+  if(quiet)return; // replays and experiments run without touching the page
   $('play').textContent=set.play?'Pause':'Play';
   $('view').textContent=set.view==='globe'?'Flat map':'Globe';
   document.querySelectorAll('.chip[data-l]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===set.layer));
@@ -105,6 +107,7 @@ function describe(id){
   return `${what} · appeared ${fmtShort(s.born)}${s.par?` from ${nm(s.par)}`:''} · ${life} · ${d}`;
 }
 function showSel(){
+  if(quiet)return; // replays and experiments run without touching the page
   const el=$('spinfo');el.textContent='';
   if(set.tree==='lang'&&civ){
     if(!selCul||!cults[selCul]){

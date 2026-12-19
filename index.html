@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=19">
 </head>
 <body>
 <header class="band"><div class="in">
@@ -162,7 +162,9 @@
     <div class="chips" role="group" aria-label="How many worlds"><button class="chip" data-ln="3">3 worlds</button><button class="chip" data-ln="5" aria-pressed="true">5 worlds</button><button class="chip" data-ln="8">8 worlds</button></div>
     <label class="chk" for="labCiv"><input type="checkbox" id="labCiv"> <span>Include the age of people</span></label>
     <button class="b pri" id="labGo">Run the experiment</button>
+    <button class="b" id="replayGo">Replay this world from its seed</button>
   </div>
+  <p id="replayMsg" class="hint" style="margin-top:8px">Rebuilds your world from its seed and your recorded actions alone, then checks that it is identical, down to the last cell.</p>
   <p id="labMsg" class="hint" style="margin-top:10px">Each world is grown from its own seed for 600 million years. Your current world is set aside and comes back when the experiment ends.</p>
   <div class="scroll"><table id="labT" class="stack"></table></div>
 </div></section>
@@ -209,25 +211,26 @@
   </div>
 </div></section>
 
-<script src="js/core.js"></script>
-<script src="js/geo.js"></script>
-<script src="js/climate.js"></script>
-<script src="js/life.js"></script>
-<script src="js/people.js"></script>
-<script src="js/colour.js"></script>
-<script src="js/history.js"></script>
-<script src="js/ui.js"></script>
-<script src="js/render.js"></script>
-<script src="js/charts.js"></script>
-<script src="js/input.js"></script>
-<script src="js/valley.js"></script>
-<script src="js/edit.js"></script>
-<script src="js/living.js"></script>
-<script src="js/story.js"></script>
-<script src="js/currents.js"></script>
-<script src="js/watch.js"></script>
-<script src="js/space.js"></script>
-<script src="js/lab.js"></script>
-<script src="js/main.js"></script>
+<script src="js/core.js?v=19"></script>
+<script src="js/geo.js?v=19"></script>
+<script src="js/climate.js?v=19"></script>
+<script src="js/life.js?v=19"></script>
+<script src="js/people.js?v=19"></script>
+<script src="js/colour.js?v=19"></script>
+<script src="js/history.js?v=19"></script>
+<script src="js/ui.js?v=19"></script>
+<script src="js/render.js?v=19"></script>
+<script src="js/charts.js?v=19"></script>
+<script src="js/input.js?v=19"></script>
+<script src="js/valley.js?v=19"></script>
+<script src="js/edit.js?v=19"></script>
+<script src="js/living.js?v=19"></script>
+<script src="js/story.js?v=19"></script>
+<script src="js/replay.js?v=19"></script>
+<script src="js/currents.js?v=19"></script>
+<script src="js/watch.js?v=19"></script>
+<script src="js/space.js?v=19"></script>
+<script src="js/lab.js?v=19"></script>
+<script src="js/main.js?v=19"></script>
 </body>
 </html>

@@ -39,7 +39,7 @@ const endDrag=()=>{drag=null;if(edit)editUp()};
 cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
 
 $('play').addEventListener('click',()=>{set.play=!set.play;syncCtl()});
-$('civbtn').addEventListener('click',()=>{if(civ)backToDeep();else startCiv(false)});
+$('civbtn').addEventListener('click',()=>{if(civ)backToDeep();else{startCiv(false);if(civ)act('civ',{})}});
 document.querySelectorAll('[data-t]').forEach(b=>b.addEventListener('click',()=>{if(b.disabled)return;set.tree=b.dataset.t;syncCtl();showSel();drawTree()}));
 $('new').addEventListener('click',()=>{newPlanet((Math.random()*1e9)>>>0)});
 // the same seed always grows the same planet with the same history, as long as you only watch
@@ -48,14 +48,16 @@ $('view').addEventListener('click',()=>{set.view=set.view==='globe'?'map':'globe
 document.querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>{set.layer=b.dataset.l;syncCtl();recolor();dirty=true}));
 for(const k of['sun','sea','tect','rate'])$(k).addEventListener('input',e=>{
   set[k]=+e.target.value;syncCtl();
-  if(k==='sun'||k==='sea'){if(!set.play)spin();analyze(2);recolor();ui();dirty=true}
+  if(k==='sun'||k==='sea'){analyze(2);recolor();ui();dirty=true}
 });
 $('spin').addEventListener('change',e=>{set.spin=e.target.checked});
 $('clouds').addEventListener('change',e=>{set.clouds=e.target.checked;dirty=true});
 $('evo').addEventListener('input',e=>{set.evo=+e.target.value;$('oEvo').textContent=`${set.evo}×`});
-$('agebtn').addEventListener('click',()=>endAge('you'));
-$('iceAge').addEventListener('click',()=>{pushUndo();climateShift(-1,9,civ?60:40,true)});
-$('hothouse').addEventListener('click',()=>{pushUndo();climateShift(1,7,civ?60:40,true)});
+// slider changes that alter the world are logged once the slider is let go
+for(const k of['sun','sea','tect','evo'])$(k).addEventListener('change',()=>act('set',{k,v:set[k]}));
+$('agebtn').addEventListener('click',()=>{endAge('you');act('endage',{})});
+$('iceAge').addEventListener('click',()=>{const len=civ?60:40;pushUndo();climateShift(-1,9,len,true);act('climate',{sign:-1,mag:9,len})});
+$('hothouse').addEventListener('click',()=>{const len=civ?60:40;pushUndo();climateShift(1,7,len,true);act('climate',{sign:1,mag:7,len})});
 $('scale').addEventListener('click',e=>{
   const b=e.target.closest('[data-k]');if(!b)return;
   set.troph=+b.dataset.k;if(sel&&sp[sel].kind!==set.troph){sel=0;showSel();drawTree()}

@@ -106,6 +106,7 @@ h4{margin:0 0 8px;font:600 15px Sora,Inter,sans-serif}
 #labT th{color:var(--mute);font-weight:500}
 #labT tr.avg td{color:var(--acc);font-weight:600}
 #labT .b{min-height:36px;padding:0 10px;font-size:14px}
+.testout{color:var(--ink);font-size:13px}
 .seedrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:-8px}
 .seedrow label{font-size:14px;color:var(--mute)}
 .seedrow input{width:9.5em;min-height:44px;font:16px Inter,system-ui,sans-serif;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--pan2);color:var(--ink)}

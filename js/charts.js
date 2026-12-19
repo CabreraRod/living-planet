@@ -2,6 +2,7 @@
 /* ---------- timeline ---------- */
 const tl=$('tl');let TLX=null;
 function drawTL(){
+  if(quiet)return; // replays and experiments run without touching the page
   const dpr=Math.min(2,devicePixelRatio||1),w=tl.clientWidth,h=tl.clientHeight;if(!w)return;
   tl.width=Math.round(w*dpr);tl.height=Math.round(h*dpr);
   const g=tl.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
@@ -52,6 +53,7 @@ function drawCivTL(g,w,h){
 /* ---------- tree of life, and of languages ---------- */
 const tree=$('tree');let TRX=null;
 function drawTree(){
+  if(quiet)return; // replays and experiments run without touching the page
   const dpr=Math.min(2,devicePixelRatio||1),w=tree.clientWidth,h=tree.clientHeight;if(!w)return;
   tree.width=Math.round(w*dpr);tree.height=Math.round(h*dpr);
   const g=tree.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);

@@ -7,8 +7,8 @@ const labLater=()=>labCh.port2.postMessage(0);
 const labSeed=k=>(Math.imul(seed,31)+Math.imul(k+1,7919))>>>0;
 function labStart(){
   if(lab)return;
-  lab={n:labN,civ:$('labCiv').checked,i:0,phase:'init',k:0,rows:[],saved:pack(),play:set.play,story:set.story||'balanced'};
-  set.play=false;labOn=true;
+  lab={n:labN,civ:$('labCiv').checked,i:0,phase:'init',k:0,rows:[],saved:saveWorld(),play:set.play,story:set.story||'balanced'};
+  set.play=false;labOn=true;quiet=true;
   $('labGo').disabled=true;$('labMsg').textContent='Starting…';
   labLater();
 }
@@ -50,10 +50,10 @@ function labNext(){
 }
 function labDone(){
   const rows=lab.rows,play=lab.play,story=lab.story,withCiv=lab.civ;
-  unpack(lab.saved);set.play=play;lab=null;labOn=false;
-  syncCtl();resize();renderCh();showSel();dirty=true;
+  restoreWorld(lab.saved);set.play=play;lab=null;labOn=false;quiet=false;
+  syncCtl();resize();recolor();ui();renderEvents();drawTL();drawTree();renderCh();showSel();dirty=true;
   $('labGo').disabled=false;
-  $('labMsg').textContent=`Done: ${rows.length} worlds grown for 600 million years${withCiv?', then 10,000 years of people where people could appear':''}, with the ${story} storyteller. Your own world is back as it was; its rewind history starts again from now.`;
+  $('labMsg').textContent=`Done: ${rows.length} worlds grown for 600 million years${withCiv?', then 10,000 years of people where people could appear':''}, with the ${story} storyteller. Your own world is back exactly as it was.`;
   labTable(rows,withCiv);
 }
 function labTable(rows,withCiv){
@@ -85,3 +85,12 @@ function labTable(rows,withCiv){
 }
 document.querySelectorAll('[data-ln]').forEach(b=>b.addEventListener('click',()=>{labN=+b.dataset.ln;document.querySelectorAll('[data-ln]').forEach(q=>q.setAttribute('aria-pressed',q===b))}));
 $('labGo').addEventListener('click',labStart);
+$('replayGo').addEventListener('click',()=>{
+  if(runJob||lab)return;
+  const b=$('replayGo');b.disabled=true;$('replayMsg').textContent=`Replaying ${fmt(tick)} steps and ${actions.length} actions from seed ${seed}…`;
+  replayCheck(r=>{
+    b.disabled=false;
+    $('replayMsg').textContent=r.ok===null?r.why:r.ok?`Identical. Seed ${seed} plus ${r.actions} recorded actions rebuilt this world exactly after ${fmt(r.steps)} steps (fingerprint ${r.got}, ${r.secs} s).`
+      :`Different: the replay gave fingerprint ${r.got} instead of ${r.want}. Something in the simulation is not yet deterministic.`;
+  });
+});
