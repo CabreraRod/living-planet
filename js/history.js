@@ -80,7 +80,7 @@ function fmtShort(t){return t<1000?`${t} Myr`:`${(t/1000).toFixed(2)} Gyr`}
 // an exact copy of the world at this step: everything the simulation needs to carry on identically
 function snap(){return{t:time,tick,r:streamState(),e:elev.slice(),p:plate.slice(),c:cc.slice(),a:age.slice(),pl:JSON.stringify(plates),fb,ice:iceFrac,ns:nextSplit,fl:JSON.stringify(flags),
   L:grids().map(([O,P])=>[O.slice(),P.slice()]),nsp:sp.length,spx:JSON.stringify(sp.slice(1).map(s=>[s.died,s.cdy??null,s.fos?1:0,s.g])),
-  ru:RU.slice(),rain:rain.slice(),M:M.slice(),T:T.slice(),deaths:deaths.slice(),col:col.slice(),grow,winter,shift:[shiftT,shiftTarget,shiftLeft],
+  ru:RU.slice(),rain:rain.slice(),M:M.slice(),T:T.slice(),deaths:deaths.slice(),col:col.slice(),grow,winter,shift:[shiftT,shiftTarget,shiftLeft],dry:JSON.stringify(dry),
   cs:JSON.stringify(cs),nar:JSON.stringify(nar),ruins:JSON.stringify(ruins),past:JSON.stringify(past),rb:RB.slice(),fbs:FB.slice(),pcy:PCY.slice(),mon:JSON.stringify(mon),
   set:{sun:set.sun,sea:set.sea,tect:set.tect,evo:set.evo,story:set.story}}}
 function sparkPt(){return{t:time,land:st.land,ice:st.ice,sp:aliveK[0],an:aliveK[1]+aliveK[2],sea:aliveK[3]+aliveK[4]+aliveK[5],gc:nOccK[1],pc:nOccK[2],sc:nOccK[4]}}
@@ -88,7 +88,7 @@ function load(s){
   elev.set(s.e);plate.set(s.p);cc.set(s.c);age.set(s.a);
   plates=JSON.parse(s.pl);time=s.t;tick=s.tick;fb=s.fb;iceFrac=s.ice;nextSplit=s.ns;flags=JSON.parse(s.fl);platesRGB();
   grids().forEach(([O,P],k)=>{O.set(s.L[k][0]);P.set(s.L[k][1])});
-  RU.set(s.ru);rain.set(s.rain);M.set(s.M);T.set(s.T);deaths=s.deaths.slice();col.set(s.col);grow=s.grow;winter=s.winter;[shiftT,shiftTarget,shiftLeft]=s.shift;
+  RU.set(s.ru);rain.set(s.rain);M.set(s.M);T.set(s.T);deaths=s.deaths.slice();col.set(s.col);grow=s.grow;winter=s.winter;[shiftT,shiftTarget,shiftLeft]=s.shift;dry=JSON.parse(s.dry);
   if(s.rb){RB.set(s.rb);FB.set(s.fbs);PCY.set(s.pcy);mon=JSON.parse(s.mon)}
   Object.assign(cs,JSON.parse(s.cs));Object.assign(nar,JSON.parse(s.nar));ruins=JSON.parse(s.ruins);past=JSON.parse(s.past);
   sp.length=s.nsp;
@@ -115,7 +115,7 @@ function step(){
   tectonics();surface();
   if(time%5===0)plateMaint();
   // climate changes little within a million years: refresh it every other step, a little more thoroughly
-  if(time%2===0||winter>0.5||shiftLeft)climate(8,false);winter*=0.65;
+  if(time%2===0||winter>0.5||shiftLeft||dry.left)climate(8,false);winter*=0.65;
   ecology();narrateDeep();climateTick();
   if(time%10===0){
     for(let k=0;k<6;k++)vicariance(k);

@@ -28,7 +28,7 @@ function genSpace(lang){
   return{p:0,planets,stars,done:{},colonies:[],trips:[],by:''};
 }
 const SPACE=[
-  [0.25,'moon',s=>{const h=s.planets.find(p=>p.home);return h.moons?`${s.by} walk on the moon of ${wname}`:`${s.by} land on a passing asteroid`}],
+  [0.25,'moon',s=>{const h=s.planets.find(p=>p.home);return h.moons?`${s.by} walk on the moon of ${wname}`:`${s.by} land on a passing comet`}],
   [0.6,'probes',s=>{const odd=s.planets.filter(p=>!p.home).map(p=>`${p.name} is ${p.type}`).slice(0,3).join('; ');return`Probes of ${s.by} visit every planet of the system: ${odd}`}],
   [0.9,'alienlife',s=>{const p=s.planets.find(q=>q.life&&!q.home);return p?`Life beyond ${wname}! ${capit(p.life)} found on ${p.name}`:''}],
   [1.2,'landing',s=>{const p=bestWorld(s);return`${s.by} set foot on ${p.name}`}],

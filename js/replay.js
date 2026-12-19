@@ -12,7 +12,7 @@ function applyAction(a){
   const keep=sel;
   switch(a.type){
     case 'set':set[a.k]=a.v;break;
-    case 'asteroid':asteroid(a.v);break;
+    case 'drought':drought(a.v,true);break;
     case 'volcano':eruption(a.i,true);break;
     case 'introduce':sel=a.id;introduce(a.v);sel=keep;break;
     case 'extinct':sel=a.id;extinguish();sel=keep;break;

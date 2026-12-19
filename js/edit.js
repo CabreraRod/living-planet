@@ -1,14 +1,14 @@
 // Living planet: tools for editing the world
 /* ---------- editing the world ---------- */
 // Change the world at the current moment, then let history play on from it.
-let winter=0,undo=[],edit=null,impactFx=null;
+let winter=0,undo=[],edit=null,markFx=null,dry={v:[1,0,0],left:0,mag:0};
 const TOOLHINT={
   look:'',
   move:'Drag a continent to slide its whole plate. When you let go, it keeps drifting the way you pushed it.',
   raise:'Drag to raise new land and mountains.',
   sink:'Drag to sink land beneath the sea.',
-  rock:'Click anywhere to strike the planet with an asteroid.',
-  volcano:'Click to awaken a supervolcano.',
+  dry:'Click a land to bring a great drought there. Its rains fail for a while.',
+  volcano:'Click to awaken a supervolcano. Its ash cools the whole world for a while.',
   introduce:'Click to release the selected species there. It may thrive, take over, or die out.'
 };
 function toolOk(t){return !(t==='move'&&civ)&&!(t==='introduce'&&!(sel&&sp[sel]))}
@@ -64,7 +64,7 @@ function editDown(e){
   const v=screenVec(e);if(!v)return;
   const t=set.tool;
   if(!toolOk(t))return;
-  if(t==='rock'){asteroid(v);act('asteroid',{v});return}
+  if(t==='dry'){pushUndo();drought(v,true);act('drought',{v});return}
   if(t==='volcano'){const i=cellOf(v[0],v[1],v[2]);pushUndo();eruption(i,true);act('volcano',{i});return}
   if(t==='introduce'){introduce(v);return}
   pushUndo();
@@ -108,14 +108,13 @@ function editUp(){
     else{undo.pop();afterEdit()}
   }else{finishBrush(E.t,E.start);act('brush',{t:E.t,strokes:E.strokes})}
 }
-function drawImpact(){
-  if(!impactFx)return;
-  const age=(performance.now()-impactFx.t0)/1000;if(age>1.6){impactFx=null;return}
-  const v=impactFx.v,p=cellScreen(cellOf(v[0],v[1],v[2]));if(!p)return;
+function drawMark(){
+  if(!markFx)return;
+  const age=(performance.now()-markFx.t0)/1000;if(age>1.6){markFx=null;return}
+  const v=markFx.v,p=cellScreen(cellOf(v[0],v[1],v[2]));if(!p)return;
   const k=cv.width/Math.max(1,cv.clientWidth),r=(8+age*70)*k;
   ctx.save();
-  ctx.fillStyle=`rgba(255,240,210,${Math.max(0,0.9-age*1.2)})`;ctx.beginPath();ctx.arc(p[0],p[1],r*0.5,0,TAU);ctx.fill();
-  ctx.strokeStyle=`rgba(255,122,89,${Math.max(0,1-age/1.6)})`;ctx.lineWidth=3*k;ctx.beginPath();ctx.arc(p[0],p[1],r,0,TAU);ctx.stroke();
+  ctx.strokeStyle=`rgba(230,180,90,${Math.max(0,1-age/1.6)})`;ctx.lineWidth=3*k;ctx.beginPath();ctx.arc(p[0],p[1],r,0,TAU);ctx.stroke();
   ctx.restore();
 }
 function syncTools(){

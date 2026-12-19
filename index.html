@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=19">
+<link rel="stylesheet" href="css/style.css?v=20">
 </head>
 <body>
 <header class="band"><div class="in">
@@ -45,7 +45,7 @@
           <button class="chip" data-tool="move">Move a continent</button>
           <button class="chip" data-tool="raise">Raise land</button>
           <button class="chip" data-tool="sink">Sink land</button>
-          <button class="chip" data-tool="rock">Asteroid</button>
+          <button class="chip" data-tool="dry">Drought</button>
           <button class="chip" data-tool="volcano">Supervolcano</button>
           <button class="chip" data-tool="introduce">Release a species</button>
           <button class="b" id="iceAge">Ice age</button>
@@ -192,12 +192,12 @@
   <h2 style="margin-top:34px">Rewriting history</h2>
   <div class="how">
     <div><h3>Edit the world</h3><p>Drag a continent and its whole plate slides, crumpling mountains where it hits its neighbours, then keeps drifting the way you pushed it. Brushes raise new land or drown it under the sea.</p></div>
-    <div><h3>Strike it</h3><p>An asteroid digs a crater, wipes out life and people nearby, and fills the sky with dust: populations crash everywhere and an impact winter follows. Whether that becomes a mass extinction is up to the simulation.</p></div>
+    <div><h3>Bring a drought</h3><p>Click a land and its rains fail for a while. Forests thin, grazers follow the water, and peoples who live there may face famine. Whether the land recovers is up to the simulation. A supervolcano works on the whole world instead: its ash cools the climate for a while.</p></div>
     <div><h3>Currents shape the coasts</h3><p>Winds drive the oceans along their belts. Where a coast blocks the way, tropical water turns toward the poles and warms the shore, while mid-latitude water turns toward the equator and chills it, drying the land into coastal deserts. Move a continent and the currents, and the climate, follow. The Temperature map shows them as arrows.</p></div>
     <div><h3>Out to the stars</h3><p>Once a people reaches orbit, its space programme grows with its numbers: the moon, probes to every planet, life on other worlds, colonies, probes to other stars, a reply from another civilisation, and ships that take generations to arrive. Colonies can outlive the planet's own age of people.</p></div>
     <div><h3>Follow and watch</h3><p>Follow any species or people and the camera keeps them in view as they spread or wander. Record a valley, a region or a whole continent and play its history back as a time-lapse.</p></div>
     <div><h3>A storyteller and a memory of causes</h3><p>A storyteller watches how tense the world is. After long calm it sends a crisis, after a disaster it lets the world breathe, and it also gives: breakthroughs that let a lineage spread almost anywhere, land bridges, golden ages, conquerors. Every event remembers what led to it, so you can ask the log why, and the chronicle explains itself.</p></div>
-    <div><h3>A world with a will of its own</h3><p>Left alone, the planet throws up asteroids, supervolcanoes, climate swings and droughts. Peoples remember what happened to them: a city lost to a falling star can become a god. They found faiths, change rulers, ally, go to war, collapse and leave ruins. Let the ages pass and those ruins drift with the continents until another clever species digs them up, along with the fossils of creatures long gone.</p></div>
+    <div><h3>A world with a will of its own</h3><p>Left alone, the planet throws up supervolcanoes, climate swings and great droughts. Peoples remember what happened to them: a people that lived through a famine may come to worship the rain-giver. They found faiths, change rulers, ally, go to war, collapse and leave ruins. Let the ages pass and those ruins drift with the continents until another clever species digs them up, along with the fossils of creatures long gone.</p></div>
     <div><h3>Replay</h3><p>Every edit is written into history and marked in pale blue on the timeline. Undo it, or rewind to any earlier moment, change something, and watch a different future unfold.</p></div>
   </div>
   <p class="note">One step is 1 million years. The grid is 256 × 128 cells, about 156 km across each at the equator. The physics is simplified on purpose so the whole planet runs live in your browser. Coastlines, relief and clouds finer than a cell are drawn from noise: clouds gather where the simulation makes rain and drift with its wind belts, and on the terrain map the night side shows the lights of towns.</p>
@@ -211,26 +211,26 @@
   </div>
 </div></section>
 
-<script src="js/core.js?v=19"></script>
-<script src="js/geo.js?v=19"></script>
-<script src="js/climate.js?v=19"></script>
-<script src="js/life.js?v=19"></script>
-<script src="js/people.js?v=19"></script>
-<script src="js/colour.js?v=19"></script>
-<script src="js/history.js?v=19"></script>
-<script src="js/ui.js?v=19"></script>
-<script src="js/render.js?v=19"></script>
-<script src="js/charts.js?v=19"></script>
-<script src="js/input.js?v=19"></script>
-<script src="js/valley.js?v=19"></script>
-<script src="js/edit.js?v=19"></script>
-<script src="js/living.js?v=19"></script>
-<script src="js/story.js?v=19"></script>
-<script src="js/replay.js?v=19"></script>
-<script src="js/currents.js?v=19"></script>
-<script src="js/watch.js?v=19"></script>
-<script src="js/space.js?v=19"></script>
-<script src="js/lab.js?v=19"></script>
-<script src="js/main.js?v=19"></script>
+<script src="js/core.js?v=20"></script>
+<script src="js/geo.js?v=20"></script>
+<script src="js/climate.js?v=20"></script>
+<script src="js/life.js?v=20"></script>
+<script src="js/people.js?v=20"></script>
+<script src="js/colour.js?v=20"></script>
+<script src="js/history.js?v=20"></script>
+<script src="js/ui.js?v=20"></script>
+<script src="js/render.js?v=20"></script>
+<script src="js/charts.js?v=20"></script>
+<script src="js/input.js?v=20"></script>
+<script src="js/valley.js?v=20"></script>
+<script src="js/edit.js?v=20"></script>
+<script src="js/living.js?v=20"></script>
+<script src="js/story.js?v=20"></script>
+<script src="js/replay.js?v=20"></script>
+<script src="js/currents.js?v=20"></script>
+<script src="js/watch.js?v=20"></script>
+<script src="js/space.js?v=20"></script>
+<script src="js/lab.js?v=20"></script>
+<script src="js/main.js?v=20"></script>
 </body>
 </html>

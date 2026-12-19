@@ -5,8 +5,8 @@ function newPlanet(s){
   // the world remembers the settings it was born with: they are part of its seed
   startSet={};for(const k of SIMSET)startSet[k]=set[k];nseed=Math.imul(seed,2654435761)|0;wname=nameOf(seed);
   // leftovers from the previous world must not leak into this one, or the same seed would grow a different history
-  curKey='';grow=0;col.fill(0);winter=0;cloudShift=0;mon={init:false,cur:-1e9,rain:-1e9,forest:-1e9};
-  Object.assign(nar,{tension:0,last:0,lastY:0,peak:0,peakE:null,beats:0});cs.winter=cs.shift=null;cs.recent=[];
+  curKey='';grow=0;col.fill(0);winter=0;cloudShift=0;dry={v:[1,0,0],left:0,mag:0};mon={init:false,cur:-1e9,rain:-1e9,forest:-1e9};
+  Object.assign(nar,{tension:0,last:0,lastY:0,peak:0,peakE:null,beats:0});cs.winter=cs.shift=cs.dry=null;cs.recent=[];
   time=0;fb=0;events=[];hist=[];spark=[];flags={};lastCell=-1;
   undo=[];winter=0;civ=null;cults=[null];HP.fill(0);CUL.fill(0);CITY.clear();selCul=0;if(set.layer==='people')set.layer='terrain';set.tree='species';
   shiftT=shiftTarget=shiftLeft=0;ruins=[null];past=[];annals=[];ach={};RU.fill(0);renderCh();

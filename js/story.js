@@ -4,7 +4,7 @@
 // Every event can name what led to it. A cause is a small copy of an earlier event ({id,text,t,y})
 // or a plain reason ({text}), so chains survive even after old events scroll out of the log.
 let evSeq=0;
-const cs={winter:null,shift:null,recent:[]}; // conditions in force right now, and the disasters behind them
+const cs={winter:null,shift:null,dry:null,recent:[]}; // conditions in force right now, and the disasters behind them
 function cz(x){
   if(!x)return null;
   if(typeof x==='string')return{text:x};
@@ -110,7 +110,7 @@ function narrateDeep(){
   nar.beats++;
   if(nar.tension<S.max*0.5&&rngN()<S.dis){
     const r=rngN();
-    if(r<0.15)asteroid(cellVec((rngN()*N)|0),true);
+    if(r<0.15)drought(cellVec(rndCell(true)),false);
     else if(r<0.45)eruption(volcanoSite(false),false);
     else if(r<0.75&&!shiftLeft)climateShift(rngN()<0.5?-1:1,3+rngN()*5,20+((rngN()*40)|0),false);
     else if(!shiftLeft)climateShift(1,3+rngN()*3,25,false,'A long drought grips the continents');
@@ -133,7 +133,7 @@ function narrateCiv(){
     if(r<0.45)famine();
     else if(r<0.7)eruption(volcanoSite(true),false);
     else if(r<0.95||set.story!=='wild'){if(!shiftLeft)climateShift(rngN()<0.5?-1:1,2+rngN()*2,40,false)}
-    else asteroid(cellVec((rngN()*N)|0),true);
+    else drought(cellVec(rndCell(true)),false);
   }else rngN()<0.55?goldenAge():conqueror();
 }
 // opportunities: the storyteller gives as well as takes
@@ -243,6 +243,7 @@ function monitors(){
     if(recentEv(cs.cur,40)&&before(cs.cur)&&near(mon.curAt,at,0.5))c.push(cs.cur);
     if(shiftT<-1&&before(cs.shift))c.push(cs.shift);
     if(winter>2&&before(cs.winter))c.push(cs.winter);
+    if(dry.left&&before(cs.dry)&&near(dry.v,at,0.5))c.push(cs.dry);
     if(!c.length)c.push('the land drifting away from its rains');
     const e=ev(`Rains fail across the land ${where}: rainfall drops by ${Math.round((1-worstR.v)*100)}%`,c);
     cs.rain=cz(e);mon.rain=time;mon.rainAt=at;noteDisaster(e,1);
@@ -268,6 +269,7 @@ function rainWatch(){
   for(let k=1;k<cults.length;k++){const cu=cults[k];if(cu.died!==null||cu.pop<200||b[k]<=0)continue;const v=r[k]/b[k];if(v<wv&&civ.year-(cu.famAt??-1e9)>1000){wv=v;worst=k}}
   if(worst&&wv<0.75){
     const c=[];if(shiftT<-0.8&&before(cs.shift))c.push(cs.shift);if(winter>1&&before(cs.winter))c.push(cs.winter);
+    if(dry.left&&before(cs.dry))c.push(cs.dry);
     if(!c.length)c.push('the winds carrying their rain elsewhere');
     const e=ev(`The rains fail across the lands of ${cname(worst)}: rainfall drops by ${Math.round((1-wv)*100)}%`,c);
     cs.rain=cz(e);famine(worst,e);

@@ -139,7 +139,7 @@ function renderMap(){
   for(let y=0;y<MH;y++){const la=(0.5-(y+0.5)/MH)*PI;for(let x=0;x<MW;x++)m32[y*MW+x]=shade(la,(x+0.5)/MW*TAU-PI,1,0)}
   mctx.putImageData(mimg,0,0);ctx.imageSmoothingEnabled=true;ctx.drawImage(moff,0,0,cv.width,cv.height);
 }
-function render(){if(set.view==='map')renderMap();else renderGlobe();if(civ&&(set.layer==='people'||set.layer==='terrain'))drawCivOverlay();if(set.layer==='people'||set.layer==='terrain')drawRuins();if(set.layer==='temperature')drawCurrents();drawImpact()}
+function render(){if(set.view==='map')renderMap();else renderGlobe();if(civ&&(set.layer==='people'||set.layer==='terrain'))drawCivOverlay();if(set.layer==='people'||set.layer==='terrain')drawRuins();if(set.layer==='temperature')drawCurrents();drawMark()}
 function drawRuins(){
   if(ruins.length<2)return;
   const k=cv.width/Math.max(1,cv.clientWidth);let n=0;

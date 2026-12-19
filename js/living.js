@@ -8,18 +8,6 @@ const cellVec=i=>[PX[i],PY[i],PZ[i]];
 const capit=s=>s[0].toUpperCase()+s.slice(1);
 function rndCell(land){for(let k=0;k<500;k++){const i=(rngN()*N)|0;if(!land||elev[i]>set.sea)return i}return(rngN()*N)|0}
 function within(v,cosr,f){for(let i=0;i<N;i++){if(PX[i]*v[0]+PY[i]*v[1]+PZ[i]*v[2]>cosr)f(i)}}
-// whole species are lost in a catastrophe: animals and rare species most of all
-function cull(pAnimal,pPlant,thin,r){
-  census();
-  const DIE=new Uint8Array(sp.length);
-  for(let id=1;id<sp.length;id++){
-    const q=sp[id];if(q.died!==null)continue;
-    const base=q.kind===0||q.kind===3?pPlant:pAnimal,range=SCNT[id]<150?1.3:SCNT[id]<800?1:0.6;
-    if(r()<base*range)DIE[id]=1;
-  }
-  grids().forEach(([O,P],k)=>{const die=(k===0||k===3?0.6:1)*thin;for(let i=0;i<N;i++)if(O[i]){if(DIE[O[i]]||r()<die){O[i]=0;P[i]=0}else P[i]*=0.6}});
-}
-// peoples near a disaster remember it; memories can turn into legends and faiths
 function rememberNear(v,cosr,k,place){
   if(!civ)return[];
   const hit=new Set(),made=[];within(v,cosr,i=>{if(CUL[i])hit.add(CUL[i])});
@@ -33,26 +21,24 @@ function ruinCity(i,why){
   if(why)ru.e=cz(ev(`${CITY.get(i)}, a city of ${cu?cname(c):'a forgotten people'}, ${why}. Its ruins remain`,c?blamesOf(c,600).slice(-2):[]));
   return ru;
 }
-function asteroid(v,natural){
-  if(natural&&blocked('rock'))return;
-  if(!natural)pushUndo();
-  const rad=0.05,kill=0.22,place=placeName(v);
-  const mems=civ?rememberNear(v,Math.cos(kill*2),'rock',place):[],lost=[];if(civ)within(v,Math.cos(kill),i=>{if(HP[i]>=30){const r=ruinCity(i,'');if(r)lost.push(r)}});
-  for(let i=0;i<N;i++){
-    const d=PX[i]*v[0]+PY[i]*v[1]+PZ[i]*v[2];if(d<0.98)continue;
-    const ang=Math.acos(Math.min(1,d));
-    if(ang<kill){for(const [O,P] of grids()){O[i]=0;P[i]=0}if(civ){HP[i]=0;CUL[i]=0}}
-    if(ang<rad){const w=1-ang/rad;elev[i]-=1800*w*w}
-    else if(ang<rad*1.6)elev[i]+=500*(1-(ang-rad)/(rad*0.6));
-  }
-  // dust darkens the sky everywhere: whole species are lost and survivors thin out
-  cull(0.6,0.3,0.5,fx('rock'));
-  if(civ)for(let i=0;i<N;i++)HP[i]*=0.6;
-  winter=16;impactFx={v,t0:performance.now()};
-  const t=natural?`An asteroid strikes ${place}. Dust darkens the sky`:`You strike ${wname} with an asteroid ${place}. Dust darkens the sky`;
-  const e=natural?ev(t):editEv(t);if(natural)e.k='rock';cs.winter=cz(e);noteDisaster(e,8);
-  for(const m of mems){m.e=cz(e);blame(m.who,e)}for(const r of lost)r.e=cz(e);
-  census();if(civ)civTally();analyze(2);recolor();ui();drawTL();dirty=true;
+// a great drought: the rains fail over one region for a while
+function drought(v,byYou){
+  if(!byYou&&blocked('drought'))return;
+  const place=placeName(v);
+  dry={v:v.slice(),left:civ?8:15,mag:0.7};markFx={v,t0:performance.now()};
+  const t=byYou?`You bring a great drought to the land ${place}`:`A great drought settles over the land ${place}`;
+  const e=byYou?editEv(t):ev(t);if(!byYou)e.k='drought';cs.dry=cz(e);noteDisaster(e,3);
+  if(civ)within(v,Math.cos(0.4),i=>{const c=CUL[i];if(c&&cults[c]&&cults[c].died===null)blame(c,e)});
+  climate(8,false);census();if(civ)civTally();analyze(2);recolor();ui();drawTL();dirty=true;
+}
+// rain over the drought region is cut, most at its centre
+function dryRain(){
+  if(!dry.left)return;
+  const v=dry.v,c0=Math.cos(0.4);
+  for(let i=0;i<N;i++){const d=PX[i]*v[0]+PY[i]*v[1]+PZ[i]*v[2];if(d>c0)rain[i]*=1-dry.mag*(d-c0)/(1-c0)}
+}
+function droughtTick(){
+  if(dry.left>0&&--dry.left===0){ev(`The rains return to the land ${placeName(dry.v)}`,cs.dry?[cs.dry]:[]);cs.dry=null}
 }
 function volcanoSite(nearPeople){
   for(let k=0;k<600;k++){
@@ -65,17 +51,16 @@ function volcanoSite(nearPeople){
 function eruption(i,byYou){
   if(!byYou&&blocked('volcano'))return;
   const v=cellVec(i),L=set.sea,place=placeName(v);
-  const mems=civ?rememberNear(v,Math.cos(0.3),'volcano',place):[],lost=[];if(civ)within(v,Math.cos(0.1),j=>{if(HP[j]>=30){const r=ruinCity(j,'');if(r)lost.push(r)}});
+  const mems=civ?rememberNear(v,Math.cos(0.3),'volcano',place):[];
+  // a new volcanic peak rises, and its ash cools the whole world for a while
   within(v,Math.cos(0.13),j=>{
     const a=Math.acos(Math.min(1,PX[j]*v[0]+PY[j]*v[1]+PZ[j]*v[2]));
     if(a<0.035){elev[j]=Math.max(elev[j],L+800)+1400*(1-a/0.035);cc[j]=1}
-    for(const [O,P] of grids()){O[j]=0;P[j]=0}if(civ){HP[j]=0;CUL[j]=0}
   });
-  // flood basalts poison the air for a while
-  cull(0.15,0.07,0.15,fx('volc'));winter=Math.max(winter,7);
-  const t=`${byYou?'You awaken a':'A'} supervolcano ${byYou?'':'erupts '}${place}. Ash and gas darken the sky`;
+  winter=Math.max(winter,7);
+  const t=`${byYou?'You awaken a':'A'} supervolcano ${byYou?'':'erupts '}${place}. Its ash cools the world`;
   const e=byYou?editEv(t):ev(t);if(!byYou)e.k='volcano';cs.winter=cz(e);noteDisaster(e,5);
-  for(const m of mems){m.e=cz(e);blame(m.who,e)}for(const r of lost)r.e=cz(e);
+  for(const m of mems){m.e=cz(e);blame(m.who,e)}
   census();if(civ)civTally();analyze(2);recolor();ui();dirty=true;
 }
 function climateShift(sign,mag,len,byYou,text){
@@ -89,16 +74,16 @@ function climateShift(sign,mag,len,byYou,text){
 }
 function climateTick(){
   shiftT+=(shiftTarget-shiftT)*0.15;
+  droughtTick();
   if(shiftLeft>0&&--shiftLeft===0){shiftTarget=0;ev('The climate settles back',[cs.shift]);cs.shift=null}
 }
 
 /* ---------- peoples: faith, rule, war and peace, famine, collapse, ruins, discovery ---------- */
 function foundFaith(c){
   const cu=cults[c],L=set.sea,mem=cu.mem||[];
-  const m=mem.find(x=>x.k==='rock'||x.k==='volcano'||x.k==='ruin')||mem[0];
+  const m=mem.find(x=>x.k==='volcano'||x.k==='ruin'||x.k==='famine')||mem[0];
   let god;
-  if(m&&m.k==='rock')god=`the burning star that fell ${/^at /.test(m.p)?'from the sky':m.p}`;
-  else if(m&&m.k==='volcano')god=`the fire mountain that buried ${/^at /.test(m.p)?'the old lands':m.p.replace(/^near the city of /,'the city of ')}`;
+  if(m&&m.k==='volcano')god='the fire mountain that darkened the sky';
   else if(m&&m.k==='ruin')god=`the Old Ones who built ${m.p}`;
   else if(m&&m.k==='famine')god='the rain-giver who once withheld the rains';
   else{
@@ -142,8 +127,7 @@ function politics(){
     for(const m of cu.mem||[]){
       if(m.leg||civ.year-m.y<800||rngP()>0.25)continue;
       m.leg=1;civ.told=civ.told||{};if(cu.pop<100||civ.told[m.k+m.p]||(m.k==='ruin'&&(civ.told.ruins||0)>=3))continue;civ.told[m.k+m.p]=1;if(m.k==='ruin')civ.told.ruins=(civ.told.ruins||0)+1;
-      const t=m.k==='rock'?`the fall of the burning star ${m.p} has become legend among ${cname(k)}: they say a god struck the earth`
-        :m.k==='volcano'?`the fire mountain ${m.p} lives on in the legends of ${cname(k)} as the anger of the gods`
+      const t=m.k==='volcano'?`the fire mountain ${m.p} lives on in the legends of ${cname(k)} as the anger of the gods`
         :m.k==='famine'?`${cname(k)} still tell of ${m.p} as a punishment from the gods`
         :`${cname(k)} come to believe the builders of ${m.p} were gods`;
       ev(capit(t),m.e?[m.e]:[]);

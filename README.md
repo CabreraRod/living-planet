@@ -25,19 +25,20 @@ Then open http://localhost:8765.
 
 ## Exact replay and testing causes
 
-- **Separate random streams.** Tectonics, life, peoples and the storyteller each draw from their own seeded random stream. Each one-off event (an asteroid, an eruption, a famine) draws from its own private stream, keyed to the seed and the step. Removing one event changes only what depended on it.
+- **Separate random streams.** Tectonics, life, peoples and the storyteller each draw from their own seeded random stream. Each one-off event (a drought, an eruption, a famine) draws from its own private stream, keyed to the seed and the step. Removing one event changes only what depended on it.
 - **Exact snapshots.** Rewind and undo save and restore everything: the terrain, the species, the peoples and the state of every random stream. Running forward from a rewind gives the same history to the bit.
-- **Action log.** Everything you do is recorded: asteroids, sliders, brushes, moved plates, introduced species and so on. "Replay from seed" rebuilds the world from its seed and your actions, then compares fingerprints.
+- **Action log.** Everything you do is recorded: droughts, sliders, brushes, moved plates, introduced species and so on. "Replay from seed" rebuilds the world from its seed and your actions, then compares fingerprints.
 - **Test this cause.** Under "Why?", a testable cause runs 3 paired replays with the cause and 3 without it. The first pair replays history exactly. The others vary chance after the cause, the same way in both runs of the pair.
 
 ## What's in it
 
 - **Planet:** plate tectonics, erosion, hotspots, rifting, climate with ice-albedo feedback, wind belts, rain shadows and ocean currents.
 - **Life:** six kinds of life on land and sea: plants, grazers, predators, plankton, sea animals and sea predators. Each species is a simple game piece with a few traits, such as the climate it likes and its size. New species branch off when groups are cut apart, and species die out when their land changes. These are game rules, not biology.
+- **Events:** only simple-effect events: regional droughts and the famines they bring, supervolcanoes that cool the climate, ice ages and hothouses, land bridges and golden ages. There are no impacts and no disease.
 - **People:** cultures with generated languages, faiths born from what they lived through, governments, wars, alliances, droughts and famines, collapses, ruins, archaeology, and a space age.
 - **Watchers:** the world notices when ocean currents take new paths, when rains fail across a continent and when forests shrink. Each event names the nearby upstream event that caused it.
 - **Storyteller:** watches how tense the world is and sends crises, respites and opportunities (Calm, Balanced, Wild or Off).
-- **Tools:** move continents, raise or sink land, asteroids, supervolcanoes, ice ages, release species or adjust their traits, influence peoples, rewind and replay.
+- **Tools:** move continents, raise or sink land, regional droughts, supervolcanoes (a plain cooling of the climate), ice ages, release species or adjust their traits, influence peoples, rewind and replay.
 - **Watching:** follow a species or people, record time-lapses, fly down to a 3D valley, read the auto-written chronicle.
 - **Laboratory:** grow several planets in the background and compare their histories. The same seed always grows the same history.
 

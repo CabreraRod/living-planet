@@ -16,12 +16,12 @@ function frame(now){
     const z=Math.exp(Math.log(a.z)+(Math.log(b.z)-Math.log(a.z))*e);if(z!==Z){Z=z;resize()}
     dirty=true;if(k>=1){const f=anim.done;anim=null;f&&f()}
   }else if(set.spin&&!drag&&set.view==='globe'&&!valleyOn&&Z<1.5&&set.tool==='look'){yaw-=dt*0.12;dirty=true}
-  if(impactFx)dirty=true;
+  if(markFx)dirty=true;
   followTick();lapsePlayTick(now);drawSpace(now);
   if(DT&&dtRow<DH)detailChunk();
   if(set.clouds&&set.layer==='terrain'&&!valleyOn&&(set.play||set.spin)){cloudShift+=dt*(set.play?14:5);dirty=true}
   // while you drag, fly or follow, draw every frame; an idly spinning globe is smooth at 30 a second
-  const busy=drag||anim||edit||follow||impactFx;
+  const busy=drag||anim||edit||follow||markFx;
   if(dirty&&!valleyOn&&(busy||now-lastDraw>=32)){render();dirty=false;lastDraw=now}
   if(valleyOn&&vdirty){drawValley();vdirty=false}
   requestAnimationFrame(frame);
@@ -31,7 +31,7 @@ function frame(now){
 const toB64=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
 const fromB64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 function pack(){
-  return{v:6,rs:streamState(),tick,evSeq,nar:{...nar},cs:{...cs},ruins,past,ach,annals:annals.slice(-500),RU:toB64(new Uint8Array(RU.slice().buffer)),shift:[shiftT,shiftTarget,shiftLeft],seed,time,fb,nextSplit,set:{...set},plates,hotspots,flags,events:events.slice(-40),yaw,pitch,sel,
+  return{v:6,rs:streamState(),tick,evSeq,nar:{...nar},cs:{...cs},ruins,past,ach,annals:annals.slice(-500),RU:toB64(new Uint8Array(RU.slice().buffer)),shift:[shiftT,shiftTarget,shiftLeft],dry,seed,time,fb,nextSplit,set:{...set},plates,hotspots,flags,events:events.slice(-40),yaw,pitch,sel,
     e:toB64(new Uint8Array(Int16Array.from(elev).buffer)),p:toB64(plate),c:toB64(cc),a:toB64(new Uint8Array(Uint16Array.from(age).buffer)),
     life:grids().map(([O,P])=>[toB64(new Uint8Array(O.slice().buffer)),toB64(Uint8Array.from(P,v=>v*255))]),
     sp:sp.slice(1).map(s=>[s.par,s.born,s.died,s.hue,s.gen,s.epi,s.g.t,s.g.tt,s.g.p??null,s.g.pt??null,s.g.d,s.g.c??null,s.g.z??null,s.kind,s.cdy??null,s.fos?1:0]),
@@ -40,10 +40,10 @@ function pack(){
       cults:cults.slice(1).map(c=>[c.par,c.born,c.died,c.hue,c.name,c.lang,c.tp,c.lvl,c.home,{faith:c.faith,mem:c.mem,gov:c.gov,govs:c.govs,wars:c.wars,peak:c.peak,ph:c.ph,rev:c.rev}])}};
 }
 function unpack(d){
-  ruins=d.ruins||[null];past=d.past||[];ach=d.ach||{};annals=d.annals||[];[shiftT,shiftTarget,shiftLeft]=d.shift||[0,0,0];
+  ruins=d.ruins||[null];past=d.past||[];ach=d.ach||{};annals=d.annals||[];[shiftT,shiftTarget,shiftLeft]=d.shift||[0,0,0];dry=d.dry||{v:[1,0,0],left:0,mag:0};
   RU.fill(0);if(d.RU)RU.set(new Uint16Array(fromB64(d.RU).buffer));
   curKey='';grow=0;col.fill(0);startSet={};
-  evSeq=d.evSeq||0;Object.assign(nar,{tension:0,last:0,lastY:0,peak:0,peakE:null,beats:0},d.nar||{});Object.assign(cs,{winter:null,shift:null,recent:[]},d.cs||{});
+  evSeq=d.evSeq||0;Object.assign(nar,{tension:0,last:0,lastY:0,peak:0,peakE:null,beats:0},d.nar||{});Object.assign(cs,{winter:null,shift:null,dry:null,recent:[]},d.cs||{});
   if(d.set&&d.set.random===false&&!d.set.story)d.set.story='off';
   seed=d.seed>>>0;seedStreams(seed^d.time);if(d.rs)setStreams(d.rs);tick=d.tick||0;actions=[];replayable=false;nseed=Math.imul(seed,2654435761)|0;wname=nameOf(seed);
   Object.assign(set,d.set);time=d.time;fb=d.fb;nextSplit=d.nextSplit;plates=d.plates;hotspots=d.hotspots;flags=d.flags||{};

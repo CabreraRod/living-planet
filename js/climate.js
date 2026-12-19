@@ -42,5 +42,6 @@ function climate(iters,full){
     }
     const tm=M;M=M2;M2=tm;
   }
+  dryRain();
 }
 function spin(){for(let k=0;k<7;k++)climate(14,true)}
